@@ -4,12 +4,16 @@ import Link from "next/link";
 import { SOURCE_URL } from "@/components/AppBar";
 import { PageShell } from "@/components/PageShell";
 import { PRIVACY_EMAIL } from "@/lib/contact";
-import { MAKER } from "@/lib/site";
+import { ASSEMBLY_CODE, MAKER } from "@/lib/site";
 import { env } from "@/lib/env";
 import { providerDisclosure } from "@/lib/extract/provider";
 import { LINK_IDLE_DAYS, LINK_MAX_DAYS } from "@/lib/link-life";
+import { pageSeo } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const metadata: Metadata = pageSeo("/privacy", {
+  title: "Privacy",
+  description: "How All Hands Care handles what families share: who can see it, how photos stay locked, and how to delete a circle. Never sold, and no ads.",
+});
 export const dynamic = "force-dynamic";
 
 const TTL_DAYS = Number(process.env.HANDOFF_TTL_DAYS || 30);
@@ -124,8 +128,7 @@ export default function PrivacyPage() {
                 <section id="who">
                   <h3>Who we are</h3>
                   <p>
-                    All Hands Care is a free, open-source care page for families, made by {MAKER.name} in {MAKER.place} as a project of
-                    Assembly Code, a nonprofit. &ldquo;We&rdquo; means the people who run it. Write
+                    All Hands Care is a free, open-source care page for families, made by {MAKER.name} in {MAKER.place} with support from the {ASSEMBLY_CODE.program}. &ldquo;We&rdquo; means the people who run it. Write
                     to us any time at{" "}
                     <a className="text-primary-700 underline" href={`mailto:${PRIVACY_EMAIL}`}>
                       {PRIVACY_EMAIL}

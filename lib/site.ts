@@ -1,7 +1,9 @@
 /** Who makes All Hands Care and who supports it. Shown in the footer, on About and in the privacy policy. */
 export const MAKER = { name: "Gobin Bastola", place: "Louisville, Kentucky" };
 
-export const ASSEMBLY_CODE = { name: "Assembly Code", url: "https://www.assemblycode.org" };
+export const ASSEMBLY_CODE = { name: "Assembly Code", url: "https://www.assemblycode.org", program: "Assembly Code Incubator" };
+
+export const PROJECT_CREDIT = `Built by ${MAKER.name} with support from the ${ASSEMBLY_CODE.program}.`;
 
 /**
  * The national caregiving survey the site quotes. Every number on the site comes from this press release,
