@@ -1,12 +1,17 @@
 import { ArrowRight, CalendarDays, Check, ChevronDown, EllipsisVertical, FileText, ListChecks, Lock, Pill, Share, SquarePlus, Users } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
 import { HowACircleWorks } from "@/components/home/HowACircleWorks";
 import { PhonePreview } from "@/components/home/PhonePreview";
+import { JsonLd } from "@/components/JsonLd";
 import { PageShell } from "@/components/PageShell";
 import { InstallApp } from "@/components/pwa/InstallApp";
 import { StartSample } from "@/components/StartSample";
-import { ASSEMBLY_CODE, CAREGIVING_FACTS, CAREGIVING_SOURCE } from "@/lib/site";
+import { faqPage, pageSeo } from "@/lib/seo";
+import { ASSEMBLY_CODE, CAREGIVING_FACTS, CAREGIVING_SOURCE, PROJECT_CREDIT } from "@/lib/site";
+
+export const metadata: Metadata = pageSeo("/");
 
 /** Where a caregiver starts. /circles/new sends a signed-out visitor to Google sign-in first. */
 const START_HREF = "/circles/new";
@@ -38,7 +43,7 @@ const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: "Nothing. All Hands Care is free, with no ads, and your information is never sold. It is a project of Assembly Code, a nonprofit.",
+    a: `Nothing. All Hands Care is free, with no ads, and your information is never sold. ${PROJECT_CREDIT}`,
   },
   {
     q: "What can a home aide or day program see?",
@@ -86,6 +91,7 @@ const INSTALL = [
 export default function HomePage() {
   return (
     <PageShell>
+      <JsonLd data={faqPage("/", FAQ)} />
       <main id="main" className="flex-1 overflow-x-clip">
         {/* Hero: navy, with the app itself on a phone */}
         <section className="bg-primary-900 text-white">
@@ -103,11 +109,11 @@ export default function HomePage() {
                 <StartSample variant="navy" label="Try a sample visit" className="min-h-13 px-6" />
               </div>
               <p className="mt-6 text-[15px] text-white/75">
-                A project of{" "}
+                With support from the{" "}
                 <a href={ASSEMBLY_CODE.url} className="font-semibold text-white underline underline-offset-4" target="_blank" rel="noreferrer">
-                  {ASSEMBLY_CODE.name}
+                  {ASSEMBLY_CODE.program}
                 </a>
-                , a nonprofit.
+                .
               </p>
             </div>
             <PhonePreview className="lg:mr-0 lg:ml-auto" />

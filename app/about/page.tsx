@@ -3,12 +3,13 @@ import Link from "next/link";
 import { InfoPage, LINK } from "@/components/InfoPage";
 import { SOURCE_URL } from "@/components/AppBar";
 import { CONTACT_EMAIL, mailto } from "@/lib/contact";
-import { ASSEMBLY_CODE, CAREGIVING_FACTS, CAREGIVING_SOURCE, MAKER } from "@/lib/site";
+import { pageSeo } from "@/lib/seo";
+import { ASSEMBLY_CODE, CAREGIVING_FACTS, CAREGIVING_SOURCE, MAKER, PROJECT_CREDIT } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: `Why All Hands Care exists and who makes it. Made by ${MAKER.name}. A project of Assembly Code, a nonprofit.`,
-};
+export const metadata: Metadata = pageSeo("/about", {
+  title: "About, made in Louisville",
+  description: `Why All Hands Care exists and who makes it in ${MAKER.place}. ${PROJECT_CREDIT}`,
+});
 
 export default function AboutPage() {
   return (
@@ -49,11 +50,11 @@ export default function AboutPage() {
 
       <h2>Who makes it</h2>
       <p>
-        All Hands Care is made by {MAKER.name} in {MAKER.place}. It is a project of{" "}
+        All Hands Care is built by {MAKER.name} in {MAKER.place} with support from the{" "}
         <a className={LINK} href={ASSEMBLY_CODE.url} target="_blank" rel="noreferrer">
-          {ASSEMBLY_CODE.name}
+          {ASSEMBLY_CODE.program}
         </a>
-        , a nonprofit incubator and studio for public interest software, which supports it through its incubator program.
+        .
       </p>
 
       <h2>What we promise</h2>

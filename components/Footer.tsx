@@ -70,11 +70,11 @@ export function Footer() {
         </div>
         <div className="mt-8 space-y-1 border-t border-border-200 pt-5 text-sm text-ink-500">
           <p>
-            Made by {MAKER.name} in {MAKER.place}. A project of{" "}
+            Built by {MAKER.name} in {MAKER.place} with support from the{" "}
             <a href={ASSEMBLY_CODE.url} className="font-semibold text-ink-900 underline underline-offset-2" target="_blank" rel="noreferrer">
-              {ASSEMBLY_CODE.name}
+              {ASSEMBLY_CODE.program}
             </a>
-            , a nonprofit.
+            .
           </p>
           <p>{COPY.notMedicalAdvice} Free and open source (AGPL-3.0).</p>
         </div>
