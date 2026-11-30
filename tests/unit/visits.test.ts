@@ -109,7 +109,7 @@ describe("visit notes: who sees what", () => {
     expect(full).toMatchObject({ summary: content.summary, questions: content.questions, reason: content.reason });
   });
 
-  test("the caregiver, family and a care manager get everything", async () => {
+  test("the caregiver, family and a case manager get everything", async () => {
     for (const actor of [owner, helper("family"), helper("care_manager")]) {
       fakeDb();
       const visits = await listVisits(actor, circleId);

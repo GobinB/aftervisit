@@ -54,7 +54,7 @@ export type HelperRole = z.infer<typeof HelperRoleSchema>;
 
 export const HELPER_ROLE_LABELS: Record<HelperRole, string> = {
   family: "Family",
-  care_manager: "Care manager",
+  care_manager: "Case manager",
   home_aide: "Home aide",
   day_program: "Day program",
 };

@@ -155,7 +155,7 @@ export default function SharePage() {
       <BackLink href="/new/review" label="Review" />
       <StepHeader current="Share" />
       <h1 className="font-display text-[2.1rem] leading-tight font-medium text-primary-900">Who should see this?</h1>
-      <p className="mt-2 text-ink-500">Add the people who help: family, a home aide, the day program, a care manager.</p>
+      <p className="mt-2 text-ink-500">Add the people who help: family, a home aide, the day program, a case manager.</p>
 
       <ul className="mt-6 space-y-4">
         {rows.map((r, i) => (

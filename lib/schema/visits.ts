@@ -44,7 +44,7 @@ export type VisitUpdateInput = z.infer<typeof VisitUpdateSchema>;
 /**
  * A visit's notes as one person may see them. Everyone who can read visit notes gets what to watch
  * for and good to know. The summary, the reason and the questions are there only for the caregiver,
- * family and care managers (visits:read:summary); for anyone else they are absent, not blank.
+ * family and case managers (visits:read:summary); for anyone else they are absent, not blank.
  */
 export type VisitView = {
   id: string;

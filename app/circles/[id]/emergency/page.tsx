@@ -130,7 +130,7 @@ export default async function EmergencyPage({ params }: { params: Promise<{ id: 
             <h2 id="own-phone-title" className="font-display text-[20px] text-primary-900">
               Your phone number
             </h2>
-            <p className="mt-1 mb-3 text-[14px] text-ink-500">So the caregiver, and family and care managers in this circle, can tap to call you.</p>
+            <p className="mt-1 mb-3 text-[14px] text-ink-500">So the caregiver, and family and case managers in this circle, can tap to call you.</p>
             <PhoneField circleId={id} initial={ownPhone} label="Your number" help="Leave it blank and save to remove it." />
           </section>
         ) : null}

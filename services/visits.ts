@@ -154,7 +154,7 @@ function toVisit(row: VisitRow, full: boolean): VisitView | null {
 /**
  * The circle's visits, newest first, cut down to what this viewer may see: everyone who can read
  * visit notes gets what to watch for and good to know; the summary and the questions only reach
- * the caregiver, family and care managers. Null when the viewer may not see visit notes at all.
+ * the caregiver, family and case managers. Null when the viewer may not see visit notes at all.
  */
 export async function listVisits(actor: Actor, circleId: string, limit = 50): Promise<VisitView[] | null> {
   if (!can(actor, "visits:read", { circleId })) return null;

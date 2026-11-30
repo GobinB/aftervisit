@@ -34,7 +34,7 @@ export default async function VisitNotesPage({ params }: { params: Promise<{ id:
         subtitle={who || undefined}
         help={
           canEdit
-            ? "What this visit's summary said besides medicines and reminders. Family and care managers see all of it; home aides and day programs see what to watch for and good to know."
+            ? "What this visit's summary said besides medicines and reminders. Family and case managers see all of it; home aides and day programs see what to watch for and good to know."
             : "What this visit's summary said, as the caregiver saved it."
         }
       />

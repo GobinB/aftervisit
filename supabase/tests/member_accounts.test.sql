@@ -42,7 +42,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
 end $$;
 
--- Two caregivers, and Ivy, a care manager who helps in both circles.
+-- Two caregivers, and Ivy, a case manager who helps in both circles.
 select pg_temp.seed_user('acacacac-acac-4cac-8cac-acacacacaca1', 'accounts.a@example.com', 'Accounts A', 'accounts-a');
 select pg_temp.seed_user('acacacac-acac-4cac-8cac-acacacacaca2', 'accounts.b@example.com', 'Accounts B', 'accounts-b');
 select pg_temp.seed_user('acacacac-acac-4cac-8cac-acacacacaca3', 'ivy.helper@example.com', 'Ivy Helper', 'accounts-ivy');

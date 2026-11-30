@@ -2,7 +2,7 @@
 
 ## Decision
 
-Family members, home aides, day programs and care managers do not have to create accounts. Each one gets a personal link. Someone who wants all their circles in one place can save their link to their Google account (below).
+Family members, home aides, day programs and case managers do not have to create accounts. Each one gets a personal link. Someone who wants all their circles in one place can save their link to their Google account (below).
 
 - Each helper has one link that keeps working. Its 24-character token is worked out on the server from the person's id and a link number (`link_version`), keyed by `HELPER_SESSION_SECRET` (`lib/member-token.ts`), so the caregiver can share the same link again from any device. Only a salted SHA-256 hash of the token is stored (`hashInvite` in `lib/invites.ts`). "New link" moves the number up: the old link stops working and every device that opened it is signed out. Anyone with `HELPER_SESSION_SECRET` could already sign a helper cookie, so working tokens out from it adds no new way in; changing it changes every link.
 - The caregiver sends the link from their own phone: copy, the share sheet, or a `mailto:` link that opens their own mail app. All Hands Care never sends a message itself.
