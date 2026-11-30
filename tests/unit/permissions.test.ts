@@ -110,7 +110,7 @@ describe("permissions grid", () => {
     expect(can(helper("care_manager"), "tasks:claim", { circleId: CIRCLE })).toBe(false);
   });
 
-  test("visit notes: everyone reads what to watch for; the summary and questions stop at family and care managers", () => {
+  test("visit notes: everyone reads what to watch for; the summary and questions stop at family and case managers", () => {
     for (const role of ["family", "care_manager", "home_aide", "day_program"] as const) {
       expect(can(helper(role), "visits:read", { circleId: CIRCLE }), role).toBe(true);
       expect(can(helper(role), "visits:edit", { circleId: CIRCLE }), role).toBe(false);

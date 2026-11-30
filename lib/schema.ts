@@ -8,7 +8,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   family: "Family",
   home_aide: "Home aide",
   day_program: "Day program",
-  care_manager: "Care manager",
+  care_manager: "Case manager",
   other: "Other",
 };
 

@@ -24,7 +24,7 @@ export const SAMPLE_PEOPLE: PersonView[] = [
   { id: "sample-lisa", name: "Lisa Lee", role: "family", roleLabel: "Family", kind: "member", lastSeenAt: hoursAgo(2) },
   { id: "sample-rosa", name: "Rosa Diaz", role: "home_aide", roleLabel: "Home aide", kind: "member", lastSeenAt: hoursAgo(20) },
   { id: "sample-sunrise", name: "Sunrise Adult Day", role: "day_program", roleLabel: "Day program", kind: "member", lastSeenAt: null },
-  { id: "sample-dana", name: "Dana Brooks", role: "care_manager", roleLabel: "Care manager", kind: "member", lastSeenAt: hoursAgo(50) },
+  { id: "sample-dana", name: "Dana Brooks", role: "care_manager", roleLabel: "Case manager", kind: "member", lastSeenAt: hoursAgo(50) },
 ];
 
 const med = (fields: Partial<Medication> & Pick<Medication, "id" | "name">): Medication => ({

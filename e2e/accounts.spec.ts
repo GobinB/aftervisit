@@ -3,7 +3,7 @@ import { loadEnvConfig } from "@next/env";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 /**
- * Optional sign-in for people in a circle. Ivy, a fictional care manager, helps in two circles run by
+ * Optional sign-in for people in a circle. Ivy, a fictional case manager, helps in two circles run by
  * two fictional caregivers. She saves both links to her account, finds both in one place and
  * switches between them; a phone that opened her link before, and a forwarded copy of it, stop
  * opening it; someone signed in with another account is told so; the caregiver sees who signed in
@@ -194,7 +194,7 @@ test.describe("signing in as a person in the circle", () => {
     // One home for both. She runs nothing, so there is no start tile as if she did, but she can start her own.
     await own.page.goto("/circles");
     await expect(own.page.getByRole("heading", { name: "The people you help" })).toBeVisible();
-    await expect(own.page.getByRole("link", { name: /Teodora Ruiz.*You help here · Care manager/ })).toBeVisible();
+    await expect(own.page.getByRole("link", { name: /Teodora Ruiz.*You help here · Case manager/ })).toBeVisible();
     await expect(own.page.getByRole("link", { name: /Walter Kim.*You help here · Family/ })).toBeVisible();
     await expect(own.page.getByRole("link", { name: "Start a care circle" })).toHaveCount(0);
     await expect(own.page.getByRole("link", { name: "Start your own care circle" })).toBeVisible();

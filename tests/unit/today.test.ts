@@ -9,7 +9,7 @@ const CIRCLE = "c1";
 const people: PersonView[] = [
   { id: "owner", name: "Lisa", role: "owner", roleLabel: "Caregiver", kind: "caregiver" },
   { id: "rosa", name: "Rosa", role: "home_aide", roleLabel: "Home aide", kind: "member", lastSeenAt: ago(1), expiresAt: ago(-60) },
-  { id: "dana", name: "Dana", role: "care_manager", roleLabel: "Care manager", kind: "member", lastSeenAt: ago(10), expiresAt: ago(-5), locked: true },
+  { id: "dana", name: "Dana", role: "care_manager", roleLabel: "Case manager", kind: "member", lastSeenAt: ago(10), expiresAt: ago(-5), locked: true },
   { id: "sun", name: "Sunrise", role: "day_program", roleLabel: "Day program", kind: "member", lastSeenAt: null, expiresAt: ago(-80) },
   { id: "old", name: "Old link", role: "family", roleLabel: "Family", kind: "member", lastSeenAt: ago(0), revokedAt: ago(2) },
 ];

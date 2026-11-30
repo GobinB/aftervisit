@@ -68,7 +68,7 @@ export default function ContactPage() {
         ))}
       </ul>
       <p className="text-ink-500">
-        Run a home care agency, a day program, or work as a care manager?{" "}
+        Run a home care agency, a day program, or work as a case manager?{" "}
         <Link className={LINK} href="/care-teams">
           See how All Hands Care works for care teams
         </Link>

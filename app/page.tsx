@@ -39,7 +39,7 @@ const PROMISES = [
 const FAQ = [
   {
     q: "Does everyone need an account?",
-    a: "No. The caregiver who starts the circle signs in with Google. Everyone else opens their own private link, with no password and nothing to install. Someone who helps in more than one circle, like a care manager or a family member looking after both parents, can sign in with Google to keep every circle in one place. After that their link opens only for them.",
+    a: "No. The caregiver who starts the circle signs in with Google. Everyone else opens their own private link, with no password and nothing to install. Someone who helps in more than one circle, like a case manager or a family member looking after both parents, can sign in with Google to keep every circle in one place. After that their link opens only for them.",
   },
   {
     q: "What does it cost?",

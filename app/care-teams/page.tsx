@@ -9,7 +9,7 @@ import { faqPage, pageSeo } from "@/lib/seo";
 export const metadata: Metadata = pageSeo("/care-teams", {
   title: "For care teams",
   description:
-    "For home care agencies, day programs and care managers: the family keeps one shared care page, and your aides open their own link. No account needed, no app, free.",
+    "For home care agencies, day programs and case managers: the family keeps one shared care page, and your aides open their own link. No account needed, no app, free.",
 });
 
 const GETS = [
@@ -47,7 +47,7 @@ export default function CareTeamsPage() {
     <InfoPage
       label="For care teams"
       title="Your aides see what they need. The family sees it got done."
-      lead="For home care agencies, adult day programs and care managers. The family keeps one shared care page for the person you serve, and each of your staff opens their own link."
+      lead="For home care agencies, adult day programs and case managers. The family keeps one shared care page for the person you serve, and each of your staff opens their own link."
     >
       <JsonLd data={faqPage("/care-teams", QUESTIONS)} />
       <h2>What your team gets</h2>

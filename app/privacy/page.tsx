@@ -256,7 +256,7 @@ export default function PrivacyPage() {
                     <li>
                       The people you add, through their own link, and only the parts their role and your choices allow. Home aides and day
                       programs see the reminders given to them, not everyone&apos;s; the calendar, medicines and the care summary unless
-                      you hide them; and not updates or the list of people. From a visit&apos;s notes, family and care managers see all of it; home
+                      you hide them; and not updates or the list of people. From a visit&apos;s notes, family and case managers see all of it; home
                       aides and day programs see what to watch for and good to know, not the summary or the questions. You can hide visit
                       notes from any one person.
                     </li>
@@ -270,7 +270,7 @@ export default function PrivacyPage() {
                     <li>The people you add see your name as it appears on your Google account.</li>
                     <li>
                       Phone numbers are never required. If you add yours, the people you add see it on People and on the Emergency page. A
-                      person&apos;s number is seen by you and by family and care managers in the circle; home aides and day programs see
+                      person&apos;s number is seen by you and by family and case managers in the circle; home aides and day programs see
                       only yours. Each person can add, change or remove their own number from their link.
                     </li>
                     <li>
@@ -510,7 +510,7 @@ export default function PrivacyPage() {
                   <p>
                     <strong>Before that, {PHONES_EFFECTIVE}:</strong> you can add a phone number for yourself and for the people you
                     add, and each person can add their own from their link, so a new Emergency page can offer tap to call. A number is
-                    never required. Yours is seen by the people you add; a person&apos;s is seen by you and by family and care managers in
+                    never required. Yours is seen by the people you add; a person&apos;s is seen by you and by family and case managers in
                     the circle. Before, no phone numbers were kept, other than the ones you write in the care summary.
                   </p>
                   <p>
@@ -522,7 +522,7 @@ export default function PrivacyPage() {
                   <p>
                     <strong>Before that, {NOTES_EFFECTIVE}:</strong> the notes of a visit you add are now kept with the circle: a short
                     summary, what to watch for, good to know, and questions for the next visit. They show on Today, and the people you add
-                    see them by role (family and care managers all of it; home aides and day programs what to watch for and good to know).
+                    see them by role (family and case managers all of it; home aides and day programs what to watch for and good to know).
                     Before, only medicine changes, reminders and appointments were kept from a visit.
                   </p>
                   {reads ? (

@@ -1,7 +1,7 @@
 "use client";
 import { ROLE_LABELS, ROLES, type Role } from "@/lib/schema";
 
-/** Selectable pills: Family, Home aide, Day program, Care manager, Other. */
+/** Selectable pills: Family, Home aide, Day program, Case manager, Other. */
 export function RoleChips({ value, onChange, name }: { value: Role; onChange: (r: Role) => void; name: string }) {
   return (
     <div role="radiogroup" aria-label={`Role for ${name || "this person"}`} className="flex flex-wrap gap-2">
