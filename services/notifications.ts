@@ -283,6 +283,7 @@ function toEvent(row: Record<string, unknown>): DatedEvent {
     going: row.going_caregiver ? { kind: "caregiver" } : memberId ? { kind: "member", memberId } : null,
     needsVolunteer: Boolean(row.needs_volunteer),
     createdAt: row.created_at as string,
+    createdBy: (row.created_by as string | null) ?? null,
   };
 }
 
@@ -404,7 +405,7 @@ async function snapshot(db: SupabaseClient, circleId: string, fallbackZone: stri
       .limit(500),
     db
       .from("events")
-      .select("id, event_date, start_time, end_time, repeat, repeat_until, going_member_id, going_caregiver, needs_volunteer, created_at")
+      .select("id, event_date, start_time, end_time, repeat, repeat_until, going_member_id, going_caregiver, needs_volunteer, created_at, created_by")
       .eq("circle_id", circleId)
       .or(`event_date.gte.${from},repeat.neq.none`)
       .limit(2000),

@@ -58,7 +58,8 @@ export type Recipient = {
   sentNeeds?: ReadonlySet<string>;
 };
 
-export type DatedEvent = CareEvent & { createdAt: string };
+/** `createdBy` is "caregiver:<id>" or "member:<id>", as events.created_by records it; null when not known. */
+export type DatedEvent = CareEvent & { createdAt: string; createdBy?: string | null };
 export type DatedTodo = Todo & { createdAt: string };
 
 export type CircleSnapshot = {
@@ -137,6 +138,12 @@ function wants(recipient: Recipient, circleId: string, kind: NotifyKind): boolea
 
 function memberIdOf(actor: Actor): string | null {
   return actor.kind === "helper" ? actor.memberId : null;
+}
+
+/** True when this person added the event. One with no record of who added it came from the caregiver (a visit summary). */
+function addedBy(event: DatedEvent, recipient: Recipient): boolean {
+  const by = event.createdBy ?? "caregiver:";
+  return recipient.actor.kind === "caregiver" ? by.startsWith("caregiver:") : by === recipient.key;
 }
 
 /** Medicine times today (and late last night, for a run just after midnight), one message per time of day. */
@@ -234,18 +241,24 @@ export function planCircle(circle: CircleSnapshot, recipients: Recipient[], now:
       }
     }
 
-    // Something new needs someone: to people who could take it on, once per item, grouped.
-    if (actor.kind === "helper" && wants(recipient, circle.id, "needs_someone")) {
+    // Something new needs someone: to everyone who could take it on except whoever added it, once
+    // per item, grouped. Reminders are added only by the caregiver; anyone in family can add an appointment.
+    if (wants(recipient, circle.id, "needs_someone")) {
       const fresh = (slot: string, createdAt: string) => {
         const at = ms(createdAt);
         return !recipient.sentNeeds?.has(slot) && at > turnedOn && at <= now.getTime() - NEEDS_SETTLE_MINUTES * MINUTE && at > now.getTime() - NEEDS_MAX_HOURS * 60 * MINUTE;
       };
-      const todos = can(actor, "tasks:claim", subject)
+      const todos = actor.kind === "helper" && can(actor, "tasks:claim", subject)
         ? circle.todos.filter((todo) => todo.status === "open" && !todo.assignee && fresh(`todo:${todo.id}`, todo.createdAt) && (!today || !todo.dueDate || todo.dueDate >= today))
         : [];
       const events = can(actor, "calendar:edit", subject)
         ? circle.events.filter(
-            (event) => event.needsVolunteer && !event.going && fresh(`event:${event.id}`, event.createdAt) && (!today || occurrences(event, today, addDays(today, 366), 1).length > 0),
+            (event) =>
+              event.needsVolunteer &&
+              !event.going &&
+              !addedBy(event, recipient) &&
+              fresh(`event:${event.id}`, event.createdAt) &&
+              (!today || occurrences(event, today, addDays(today, 366), 1).length > 0),
           )
         : [];
       const slots = [...events.map((event) => `event:${event.id}`), ...todos.map((todo) => `todo:${todo.id}`)];

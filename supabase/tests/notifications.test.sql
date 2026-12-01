@@ -100,7 +100,7 @@ select throws_ok(
 insert into public.notify_sent (circle_id, recipient, kind, slot) values ('b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010', 'member:b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b011', 'medicines', '2026-12-01T08:00');
 insert into public.notify_sent (circle_id, recipient, kind, slot) values ('b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010', 'member:b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b011', 'medicines', '2026-12-01T08:00')
   on conflict do nothing;
-select is((select count(*)::int from public.notify_sent), 1, 'a second run cannot claim the same send');
+select is((select count(*)::int from public.notify_sent where circle_id = 'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010'), 1, 'a second run cannot claim the same send');
 
 -- Caregiver A, signed in.
 select pg_temp.act_as('b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b0a1');

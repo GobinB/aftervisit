@@ -51,7 +51,10 @@ export const KIND_WORDS: Record<NotifyKind, { label: string; help: (caregiver: b
     help: (caregiver) => (caregiver ? "The evening before anything on the calendar." : "The evening before an appointment you are going to."),
   },
   reminders: { label: "Reminders due today", help: () => "One message in the morning for the reminders that are yours." },
-  needs_someone: { label: "When help is needed", help: () => "When a reminder or appointment is added that needs someone." },
+  needs_someone: {
+    label: "When help is needed",
+    help: (caregiver) => (caregiver ? "When someone else adds an appointment that needs someone to go." : "When a reminder or appointment is added that needs someone."),
+  },
   medicines: { label: "Medicine times", help: () => "At each time of day medicines are taken. Sent even in quiet hours." },
 };
 
@@ -75,8 +78,9 @@ export function kindsFor(actor: Actor, circleId: string): NotifyKind[] {
   }
   if (can(actor, "calendar:read", subject)) kinds.push("appointments");
   if (can(actor, "tasks:read", subject) || can(actor, "tasks:read:own", own)) kinds.push("reminders");
-  // Only people who can take something on: claim a reminder, or say they will go.
-  if (actor.kind === "helper" && (can(actor, "tasks:claim", subject) || can(actor, "calendar:edit", subject))) kinds.push("needs_someone");
+  // Only people who can take something on: claim a reminder, or say they will go. The caregiver hears
+  // about appointments someone else added.
+  if (can(actor, "calendar:edit", subject) || (actor.kind === "helper" && can(actor, "tasks:claim", subject))) kinds.push("needs_someone");
   if (can(actor, "medications:read", subject)) kinds.push("medicines");
   return kinds;
 }

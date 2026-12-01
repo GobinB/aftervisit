@@ -15,7 +15,7 @@ Anyone in a circle can turn on notifications on their phone or computer. They ar
 | Something changed | People who can see that area and have not opened the circle since | Once the caregiver has stopped making changes for 10 minutes; at most one a day per circle | On |
 | Appointment tomorrow | Whoever is going, and the caregiver | From 6 PM the evening before until the first one starts | On |
 | Reminders due today | Its owner | One message from 8 AM | On |
-| Something needs someone | People who can take it on (family) | 5 minutes after it is added, until it is a day old | On |
+| Something needs someone | Everyone who can take it on, except whoever added it: family for reminders and appointments, the caregiver for appointments someone else added | 5 minutes after it is added, until it is a day old | On |
 | Medicine times | Each person who switches it on | Within 20 minutes after each time of day, active medicines with times only | Off |
 
 Times are where the person lives (the circle's time zone). Quiet hours (9 PM to 7 AM unless changed) are where each device is; what falls in them waits until they end, except medicine times, which the switch says. Nothing is sent from before someone turned notifications on.

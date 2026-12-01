@@ -277,11 +277,23 @@ describe("something needs someone", () => {
       now,
       [member("m-family"), member("m-cm", "care_manager"), member("m-aide", "home_aide"), caregiver()],
     );
-    // Family can take a reminder and say they will go; case managers and aides can do neither.
+    // Family can take a reminder and say they will go; case managers and aides can do neither. The
+    // caregiver added these (no record of who added it means the caregiver), so is not told.
     expect(due.map((item) => item.recipient)).toEqual(["member:m-family"]);
     expect(due[0].message.body).toBe("Rosa's circle needs someone for 1 appointment and 2 reminders.");
     expect(due[0].slots).toEqual(["event:e1", "todo:t1", "todo:t2"]);
     expect(due[0].regroup?.(["todo:t2"]).body).toBe("Rosa's circle needs someone for 1 reminder.");
+  });
+
+  test("an appointment someone in the family added reaches the caregiver and the others, not them", () => {
+    const due = needs(
+      { events: [event({ id: "e2", needsVolunteer: true, createdAt: fresh, createdBy: "member:m-adder" })] },
+      now,
+      [member("m-adder"), member("m-other"), caregiver()],
+    );
+    expect(due.map((item) => item.recipient)).toEqual(["member:m-other", "caregiver:owner-user"]);
+    // The caregiver's own appointments and reminders never come back to them.
+    expect(needs({ events: [event({ needsVolunteer: true, createdAt: fresh, createdBy: "caregiver:owner-user" })], todos: [todo({ assignee: null, createdAt: fresh })] }, now, [caregiver()])).toEqual([]);
   });
 
   test("not while the caregiver may still be choosing someone, not once a day old, not twice", () => {
@@ -375,7 +387,7 @@ describe("helpers", () => {
 
   test("which kinds can reach whom", () => {
     const owner: Actor = { kind: "caregiver", userId: OWNER, circleIds: [CIRCLE], role: "owner", accessToken: "" };
-    expect(kindsFor(owner, CIRCLE)).toEqual(["appointments", "reminders", "medicines"]);
+    expect(kindsFor(owner, CIRCLE)).toEqual(["appointments", "reminders", "needs_someone", "medicines"]);
     expect(kindsFor({ kind: "helper", memberId: "m", circleId: CIRCLE, role: "family", visibility: {} }, CIRCLE)).toEqual(["changes", "appointments", "reminders", "needs_someone", "medicines"]);
     expect(kindsFor({ kind: "helper", memberId: "m", circleId: CIRCLE, role: "home_aide", visibility: { hidden: ["medications", "calendar"] } }, CIRCLE)).toEqual(["changes", "reminders"]);
     expect(kindsFor({ kind: "helper", memberId: "m", circleId: CIRCLE, role: "family", visibility: {} }, "other-circle")).toEqual([]);

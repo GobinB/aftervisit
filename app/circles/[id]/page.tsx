@@ -227,6 +227,7 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-5">
+            {notifyCard}
             {fromVisit}
             {comingUp}
             {todoSection}
@@ -243,7 +244,6 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
             )}
           </div>
           <div className="space-y-5">
-            {notifyCard}
             {people ? (
               <section aria-labelledby="people-title">
                 <SectionLabel>
