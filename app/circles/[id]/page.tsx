@@ -23,6 +23,8 @@ import { listMedications } from "@/services/medications";
 import { getCircleRunner, listPeople } from "@/services/members";
 import { firstName, seenText, whatTheySee } from "@/lib/what-you-see";
 import { needsWelcome } from "@/lib/welcome-server";
+import { TurnOnCard } from "@/components/notifications/TurnOnCard";
+import { getNotifyState } from "@/services/notifications";
 import { listTodos } from "@/services/todos";
 import { listVisits } from "@/services/visits";
 
@@ -37,7 +39,7 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
   // Today where the person lives (the server runs in UTC). getCircle is cached, so the read below is free.
   const today = todayIn((await getCircle(actor, id))?.time_zone);
   // Everything Today shows is read at once rather than one after another.
-  const [content, listed, medications, todos, events, activity, visits, runner, welcome] = await Promise.all([
+  const [content, listed, medications, todos, events, activity, visits, runner, welcome, notify] = await Promise.all([
     getCircle(actor, id),
     listPeople(actor, id),
     listMedications(actor, id),
@@ -48,6 +50,7 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
     listVisits(actor, id, 20),
     getCircleRunner(actor, id),
     needsWelcome(actor),
+    getNotifyState(actor, id),
   ]);
   if (!content && actor.kind === "caregiver") notFound();
   const personName = content?.person_name ?? "Your care circle";
@@ -103,6 +106,17 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
       <LastVisitCard visit={lastVisit} circleId={id} more={(visits ?? []).length - 1} />
     </section>
   ) : null;
+  // Turn on reminders: asks the browser only from the tap. Nothing when this site has no keys for notifications.
+  const notifyCard =
+    notify?.ready && notify.kinds.length ? (
+      <TurnOnCard
+        circleId={id}
+        publicKey={notify.publicKey}
+        personName={personName}
+        settingsHref={actor.kind === "caregiver" ? `/circles/${id}/settings#notifications` : `/circles/${id}/account#notifications`}
+        helper={actor.kind === "helper"}
+      />
+    ) : null;
   const meds = medications ? (
     <section aria-labelledby="meds-title">
       <SectionLabel>
@@ -176,6 +190,7 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
             {/* On phones, what needs the caregiver comes before the activity list. */}
             <div className="order-first space-y-5 lg:order-none">
               <GettingStarted circleId={id} people={people} />
+              {notifyCard}
               {missingDetails(id, content).length ? (
                 <section aria-labelledby="details-title">
                   <SectionLabel>
@@ -228,6 +243,7 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
             )}
           </div>
           <div className="space-y-5">
+            {notifyCard}
             {people ? (
               <section aria-labelledby="people-title">
                 <SectionLabel>

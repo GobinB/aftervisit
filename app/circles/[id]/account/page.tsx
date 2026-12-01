@@ -7,8 +7,10 @@ import { SaveToAccount } from "@/components/circles/SaveToAccount";
 import { buttonClass } from "@/components/ui/Button";
 import { getActor } from "@/lib/auth";
 import { getCircle } from "@/services/circles";
+import { NotificationSettings } from "@/components/notifications/NotificationSettings";
+import { getNotifyState } from "@/services/notifications";
 
-export const metadata: Metadata = { title: "Save to my account", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Your account", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const card = "max-w-xl rounded-2xl border border-border-200 bg-white p-5";
@@ -17,6 +19,7 @@ const card = "max-w-xl rounded-2xl border border-border-200 bg-white p-5";
  * A person saves their link to their Google account, so every circle they are in is in one place.
  * Optional: the link keeps working as it is if they never do. It takes their link (already opened on
  * this device) and a Google sign-in; Google brings them back here to confirm.
+ * Below that, their notifications for this circle (the caregiver's are on Settings).
  */
 export default async function SaveToAccountPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -38,7 +41,21 @@ export default async function SaveToAccountPage({ params }: { params: Promise<{ 
     );
   }
 
-  const personName = (await getCircle(actor, id))?.person_name ?? "this person";
+  const [circle, notify] = await Promise.all([getCircle(actor, id), actor.kind === "helper" ? getNotifyState(actor, id) : Promise.resolve(null)]);
+  const personName = circle?.person_name ?? "this person";
+  const notifications =
+    actor.kind === "helper" && notify?.ready && notify.kinds.length ? (
+      <section id="notifications" aria-labelledby="notify-title" className={`${card} mt-5 scroll-mt-20`}>
+        <h2 id="notify-title" className="font-display border-b border-border-200 pb-3 text-section text-primary-900">
+          Notifications
+        </h2>
+        <p className="mt-4 mb-4 text-ink-500">
+          Messages on your phone or computer from {personName}&apos;s circle. They show on the lock screen, so they never name a medicine or say what an appointment is
+          for.
+        </p>
+        <NotificationSettings circleId={id} publicKey={notify.publicKey} kinds={notify.kinds} initial={notify.settings} helper />
+      </section>
+    ) : null;
 
   if (actor.kind === "caregiver") {
     return (
@@ -71,6 +88,7 @@ export default async function SaveToAccountPage({ params }: { params: Promise<{ 
             All your circles
           </Link>
         </div>
+        {notifications}
       </>
     );
   }
@@ -99,6 +117,7 @@ export default async function SaveToAccountPage({ params }: { params: Promise<{ 
           <GoogleButton next={`/circles/${id}/account`} label="Sign in with Google" className="mt-5" />
         )}
       </div>
+      {notifications}
     </>
   );
 }

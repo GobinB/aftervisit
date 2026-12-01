@@ -23,6 +23,9 @@ import type { HelperRole, VisibilityArea } from "@/lib/schema/circles";
  *
  * "welcome:done:own" is a person in the circle tapping Got it on the welcome they see the first time
  * they open it. The caregiver gets no welcome.
+ *
+ * "notifications:own" is turning notifications on or off for yourself, on your own devices. What each
+ * notification may be about still follows the read actions above (lib/notify/kinds.ts).
  */
 export const ACTIONS = [
   "members:manage",
@@ -62,6 +65,7 @@ export const ACTIONS = [
   "phone:edit:own",
   "account:save:own",
   "welcome:done:own",
+  "notifications:own",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];
@@ -104,6 +108,7 @@ const OWNER: Cell[] = [
   "allow", "allow",
   "deny",
   "deny",
+  "allow",
 ];
 
 const FAMILY: Cell[] = [
@@ -120,6 +125,7 @@ const FAMILY: Cell[] = [
   "deny",
   "allow", "allow", "deny",
   "allow", "allow",
+  "allow",
   "allow",
   "allow",
 ];
@@ -140,6 +146,7 @@ const CARE_MANAGER: Cell[] = [
   "allow", "allow",
   "allow",
   "allow",
+  "allow",
 ];
 
 const AIDE: Cell[] = [
@@ -156,6 +163,7 @@ const AIDE: Cell[] = [
   "deny",
   "allow", "deny", "deny",
   "allow", "allow",
+  "allow",
   "allow",
   "allow",
 ];

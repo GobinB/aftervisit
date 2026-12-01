@@ -3,6 +3,7 @@ import { db, hardDeleteHandoff } from "@/lib/db";
 import { env } from "@/lib/env";
 import { hashToken, safeEqual } from "@/lib/tokens";
 import { removeCircleFiles } from "@/services/documents";
+import { purgeNotifyRows } from "@/services/notifications";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -38,6 +39,7 @@ export async function GET(req: Request) {
   const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString();
   await db().from("handoff_tombstones").delete().lt("created_at", monthAgo);
   await db().from("rate_limits").delete().lt("window_start", new Date(Date.now() - 86_400_000).toISOString());
+  await purgeNotifyRows().catch(() => undefined);
 
   // Saved visit summaries are files, not rows: remove them before their circles are erased.
   const { data: ending } = await db().from("circles").select("id").not("deleted_at", "is", null).lt("deleted_at", monthAgo);
