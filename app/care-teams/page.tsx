@@ -38,7 +38,7 @@ const QUESTIONS = [
   },
   {
     q: "Is it a medical tool?",
-    a: "No. It organizes what the clinician wrote and what the family adds. It does not give medical advice, and it does not send alerts. In an emergency, call 911.",
+    a: "No. It organizes what the clinician wrote and what the family adds. It does not give medical advice, and it is not an alert system: notifications, for those who turn them on, are reminders that can be late or missed. In an emergency, call 911.",
   },
 ];
 

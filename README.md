@@ -84,7 +84,9 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_APP_URL` | Base for share links and the Google redirect (`{origin}/callback`). Leave unset locally to use the request origin |
 | `HANDOFF_TTL_DAYS` | Default 30 |
 | `MAX_UPLOAD_MB` / `NEXT_PUBLIC_MAX_UPLOAD_MB` | Default 10 |
-| `CRON_SECRET` | Bearer token Vercel Cron sends to `/api/cron/purge` (`openssl rand -hex 24`) |
+| `CRON_SECRET` | Bearer token Vercel Cron sends to `/api/cron/purge` and `/api/cron/notify` (`openssl rand -hex 24`) |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Notifications. Make the pair once with `npx web-push generate-vapid-keys`. Both empty: notifications are not offered. Replacing the pair means everyone turns them on again. `PREVIEW_` versions on preview builds |
+| `VAPID_SUBJECT` | Optional. How the browsers' push services can reach whoever runs the site, `https://` or `mailto:` (defaults to the site address) |
 | `IP_HASH_SALT` | Salt for IP, PIN, invite, and manage-key hashes (`openssl rand -hex 24`) |
 | `NEXT_PUBLIC_FEEDBACK_URL` | Optional two-question feedback form shown on the manage page |
 | `EXTRACTION_PROVIDER`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `EXTRACTION_MODEL`, `EXTRACTION_DAILY_LIMIT` | Optional; leave unset for the built-in parser |
@@ -117,7 +119,7 @@ OpenAI can read the summary instead, with `EXTRACTION_PROVIDER=openai` and `OPEN
 1. Import the GitHub repo in Vercel; the framework is detected automatically.
 2. Apply every Supabase migration (above) to the production database before deploying, including `0004_circles_members.sql`, `0005_create_circle.sql`, and `0006_circle_key_guard.sql`. Personal links, task tracking and feedback require `0002_invites_tracking.sql`; PIN checks require `0003_pin_lockout.sql` and fail without it. Circles require `0004`. Creating a circle requires `0005`. File keys require `0006`. Keeping saved photos requires `0015`, `0017` and `0018`. Sharing the same link again requires `0019`, and `CIRCLE_KEY_SECRET` set before the deploy (the production build stops without it). Set `HELPER_SESSION_SECRET` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` on the one shared project. Add `{origin}/callback` to the Google redirect allow-list.
 3. Add the environment variables for Production and Preview.
-4. `vercel.json` schedules `/api/cron/purge` daily at 03:00 UTC.
+4. `vercel.json` schedules `/api/cron/purge` daily at 03:00 UTC and `/api/cron/notify` every 5 minutes (notifications, decision 0017). Notifications require `0026` and the two `VAPID_` keys.
 5. Enable Web Analytics. Turn on Deployment Protection for previews only.
 
 ## Contributing

@@ -96,13 +96,17 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const path = safePath(event.notification.data && event.notification.data.url);
   const target = new URL(path, self.location.origin).href;
+  // Focus may be refused; the page still moves to the right place, or a new window opens.
+  const focus = (client) => new Promise((resolve) => resolve(client.focus())).catch(() => client);
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const same = windows.find((client) => client.url === target);
-      if (same) return same.focus();
-      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
-      if (open && "navigate" in open) return open.focus().then((client) => (client || open).navigate(target));
-      return self.clients.openWindow(target);
+      if (same) return focus(same);
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin && "navigate" in client);
+      if (!open) return self.clients.openWindow(target);
+      return focus(open)
+        .then(() => open.navigate(target))
+        .catch(() => self.clients.openWindow(target));
     }),
   );
 });

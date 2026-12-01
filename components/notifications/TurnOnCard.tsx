@@ -86,7 +86,8 @@ export function TurnOnCard({ circleId, publicKey, personName, settingsHref, help
       line("Notifications are on for this device.", "Change")
     );
   }
-  if (status === "blocked") return later ? null : line("Notifications are blocked for this site in your browser.", "How to allow them");
+  // Said no before: only the browser's settings can undo it. Settings and Account say how; Today stays quiet.
+  if (status === "blocked") return null;
   if (later) return line("Notifications are off.", "Turn them on");
 
   if (status === "home-screen") {

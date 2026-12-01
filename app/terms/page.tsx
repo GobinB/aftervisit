@@ -63,8 +63,10 @@ export default function TermsPage() {
             pharmacist. If you are unsure about a medicine or an instruction, ask them.
           </p>
           <p>
-            Nobody at All Hands Care watches your circle, and it does not send alerts. The site or the calendar link can be slow or out of
-            date, so do not rely on them alone for something that must not be missed. In an emergency, call 911.
+            Nobody at All Hands Care watches your circle. If you turn on notifications, they are reminders, not alarms: a phone that is
+            off, silenced or in Do Not Disturb, or a delivery service that is slow, can make one late or lose it. The site, its notifications
+            or the calendar link can be slow or out of date, so do not rely on them alone for something that must not be missed,
+            such as a medicine. In an emergency, call 911.
           </p>
 
           <h2>Visit summaries are read for you, and you check them</h2>
@@ -137,7 +139,12 @@ export default function TermsPage() {
             Using All Hands Care after a change means you accept the new terms.
           </p>
           <p>
-            <strong>Latest change, {TERMS_EFFECTIVE}:</strong> the people a caregiver adds can now sign in with Google if they choose, to
+            <strong>Latest change, {TERMS_EFFECTIVE}:</strong> anyone in a circle can turn on notifications on their phone or computer,
+            for appointments, reminders and, if they choose, medicine times. They are reminders, not alarms, and can be late or missed, as
+            &ldquo;Not medical advice, and not for emergencies&rdquo; above says. Before, All Hands Care sent no notifications.
+          </p>
+          <p>
+            <strong>Before that, November 20, 2026:</strong> the people a caregiver adds can now sign in with Google if they choose, to
             keep all their circles in one place. Signing in is never required. When they do, these terms apply to that account too, and we
             keep their Google name and email, as the{" "}
             <Link className="text-primary-700 underline" href="/privacy">
