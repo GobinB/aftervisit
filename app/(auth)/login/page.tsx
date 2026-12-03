@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { BackLink } from "@/components/circles/PageHead";
 import { Logo } from "@/components/Logo";
 import { COPY } from "@/lib/copy";
 import { safeNext } from "@/lib/safe-next";
@@ -23,14 +24,20 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   // With no return address, /start picks the circle: straight into it when there is one.
   const next = query.next ? safeNext(query.next, `${proto}://${host}`) : "/start";
   const message = query.error ? ERRORS[query.error] : undefined;
+  // Arrived from "Start a care circle": say that signing in is how a circle starts.
+  const starting = new URL(next, "http://x").pathname === "/circles/new";
   return (
     <div className="flex min-h-dvh flex-col bg-surface-50">
-      <main id="main" className="flex flex-1 flex-col items-center justify-center px-4 py-12">
+      <div className="mx-auto w-full max-w-md px-4 pt-4">
+        <BackLink href="/" label="Home" />
+      </div>
+      <main id="main" className="flex flex-1 flex-col items-center justify-center px-4 pt-4 pb-12">
         <Link href="/" className="rounded-lg" aria-label="All Hands Care home">
           <Logo size={44} />
         </Link>
         <div className="mt-8 w-full max-w-md rounded-2xl border border-border-200 bg-white p-6 sm:p-8">
-          <h1 className="font-display text-center text-page text-primary-900">Sign in</h1>
+          <h1 className="font-display text-center text-page text-primary-900">{starting ? "Start a care circle" : "Sign in"}</h1>
+          {starting ? <p className="mt-3 text-center text-ink-900">First, sign in with Google. It is free, and it takes a minute.</p> : null}
           <p className="mt-3 text-center text-ink-500">Use the Google account you use for caregiving. There is no password and no email sign-in. You stay signed in on this device until you sign out.</p>
           {message ? (
             <p role="alert" className="mt-4 rounded-xl bg-attn-bg px-3 py-2 text-attn-ink">

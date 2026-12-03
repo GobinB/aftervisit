@@ -114,19 +114,24 @@ export function InstallSteps({ platform, signedIn = true }: { platform: InstallP
  * no such prompt for websites, so they get the steps. Hidden once installed. Signed-in screens have
  * the small button in the top bar instead (InstallButton).
  */
+/** Whether the card below shows anything: the iPhone and iPad steps, or a real Install button. */
+export function installCardShows(platform: InstallPlatform | null, prompt: unknown, installed: boolean): platform is InstallPlatform {
+  if (!canOfferInstall(platform, prompt, installed)) return false;
+  // Android before Chrome offers its prompt: the top bar's button covers it once signed in.
+  return Boolean(prompt) || isIosPlatform(platform);
+}
+
 export function InstallApp() {
   const { prompt, installed } = useInstallState();
   const platform = useInstallPlatform();
-  if (!canOfferInstall(platform, prompt, installed)) return null;
-  // Android before Chrome offers its prompt: the top bar's button covers it once signed in.
-  if (!prompt && !isIosPlatform(platform)) return null;
+  if (!installCardShows(platform, prompt, installed)) return null;
 
   return (
     <section aria-label="Put the app on your Home Screen" className="no-print relative rounded-2xl border border-border-200 bg-white p-4 sm:p-5">
       <h2 className="font-display text-section leading-tight text-primary-900">Put it on your Home Screen</h2>
       {prompt ? (
         <>
-          <p className="mt-1 text-[15px] text-ink-500">It opens like an app, one tap away. Nothing to download from an app store.</p>
+          <p className="mt-1 text-[15px] text-ink-500">It opens like an app, one tap away.</p>
           <button
             type="button"
             onClick={() => promptInstall(prompt)}
