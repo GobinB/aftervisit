@@ -44,6 +44,14 @@ test("sample visit: personal links, task update, acknowledgment, dashboard, revo
   await page.goto("/");
   await page.getByRole("button", { name: "Try a sample visit" }).first().click();
   await expect(page.getByRole("heading", { name: "Review the draft" })).toBeVisible();
+  // The sample itself saves nothing (tested below). Treat this draft as a real one to test creating a handoff.
+  await page.evaluate(() => {
+    const saved = JSON.parse(sessionStorage.getItem("aftervisit-flow")!);
+    saved.state.isSample = false;
+    sessionStorage.setItem("aftervisit-flow", JSON.stringify(saved));
+  });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Review the draft" })).toBeVisible();
 
   // "I reviewed it" on Medicines, Next steps and Watch for; Continue waits for all three.
   await expect(page.getByRole("button", { name: "I reviewed it: Medicines" })).toBeVisible();
@@ -270,6 +278,25 @@ test("a medicine marked Please check this holds the medicines confirm until it i
   while (await right.count()) await right.first().click();
   await expect(page.getByRole("region", { name: /Medicines/ }).getByRole("heading", { name: /Check th(is|ese) first/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "I reviewed it: Medicines" })).toBeEnabled();
+});
+
+test("the sample ends on the demo handoff and saves nothing", async ({ page }) => {
+  const posts: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().includes("/api/handoffs")) posts.push(r.url());
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try a sample visit" }).first().click();
+  await expect(page.getByRole("heading", { name: "Review the draft" })).toBeVisible();
+  await looksRight(page);
+  await expect(page.getByRole("heading", { name: "Who should see this?" })).toBeVisible();
+  await expect(page.getByText("This is a sample, so nothing is saved and no links are made.")).toBeVisible();
+  await expect(page.getByLabel(/I am the patient, or I have the patient's permission/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create handoff" })).toHaveCount(0);
+  await page.getByRole("button", { name: "See the finished handoff" }).click();
+  await page.waitForURL("**/h/demo");
+  await expect(page.getByText(/Fictional sample/)).toBeVisible();
+  expect(posts).toEqual([]);
 });
 
 test("a medicine with no name cannot be accepted, or saved without one", async ({ page }) => {
@@ -546,6 +573,10 @@ test("privacy page describes access honestly", async ({ page }, info) => {
   // Home aides and day programs: what they see, said in full, and the cookie that remembers the welcome.
   await expect(page.getByText(/see the reminders given to them, not everyone.s; the calendar, medicines and the care summary unless/)).toBeVisible();
   await expect(page.getByText(/see only the reminders given to them/)).toHaveCount(0);
+  await page.goto("/care-teams");
+  await expect(page.getByText(/see the calendar, medicines and care summary, the reminders given to them/)).toBeVisible();
+  await expect(page.getByText(/see only the reminders given to them/)).toHaveCount(0);
+  await page.goto("/privacy");
   await expect(page.getByText(/that a person tapped Got it on the welcome \(it holds only which link/)).toBeVisible();
   await expect(page.getByRole("link", { name: "privacy@allhandscare.org" }).first()).toBeVisible();
   await page.getByRole("link", { name: "Health data notice" }).first().click();
@@ -569,6 +600,12 @@ test("terms page: linked from the footer, says it is not for emergencies or medi
   await expect(page.getByRole("link", { name: "privacy@allhandscare.org" }).first()).toBeVisible();
   await page.goto("/login");
   await expect(page.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("href", "/");
+  // From "Start a care circle", the page says that signing in is how a circle starts.
+  await page.goto("/circles/new");
+  await expect(page.getByRole("heading", { name: "Start a care circle" })).toBeVisible();
+  await expect(page.getByText("First, sign in with Google.", { exact: false })).toBeVisible();
 });
 
 test("review: 'See it in the original' marks the clinic's sentence; a phone swaps to the original and back", async ({ page }, info) => {

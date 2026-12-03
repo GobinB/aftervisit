@@ -14,7 +14,7 @@ export const metadata: Metadata = pageSeo("/care-teams", {
 
 const GETS = [
   "Each aide gets their own private link from the family. No account needed, no password, no app to install. Someone who works with several families can sign in with Google to see every circle in one place.",
-  "Aides and day programs see only the reminders given to them and, from visit notes, what to watch for.",
+  "Aides and day programs see the calendar, medicines and care summary, the reminders given to them (not everyone's) and, from visit notes, what to watch for and good to know. The family can show them less.",
   "They can tap “I’ll do it” and mark a reminder done, so the family knows it is handled.",
   "If the family caregiver adds their phone number, it is one tap away.",
 ];
@@ -77,7 +77,7 @@ export default function CareTeamsPage() {
         . The family starts the circle and invites your staff. We never ask for client lists.
       </p>
       <p>
-        Want a 20 minute look first? Write to{" "}
+        Want a 20-minute look first? Write to{" "}
         <a className={LINK} href={mailto(CONTACT_EMAIL, "A look at All Hands Care for our team")}>
           {CONTACT_EMAIL}
         </a>

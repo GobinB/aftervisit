@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Check, ChevronDown, EllipsisVertical, FileText, ListChecks, Lock, Pill, Share, SquarePlus, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronDown, FileText, ListChecks, Lock, Pill, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
@@ -6,7 +6,7 @@ import { HowACircleWorks } from "@/components/home/HowACircleWorks";
 import { PhonePreview } from "@/components/home/PhonePreview";
 import { JsonLd } from "@/components/JsonLd";
 import { PageShell } from "@/components/PageShell";
-import { InstallApp } from "@/components/pwa/InstallApp";
+import { HomeInstall } from "@/components/pwa/HomeInstall";
 import { StartSample } from "@/components/StartSample";
 import { faqPage, pageSeo } from "@/lib/seo";
 import { ASSEMBLY_CODE, CAREGIVING_FACTS, CAREGIVING_SOURCE, PROJECT_CREDIT } from "@/lib/site";
@@ -71,23 +71,6 @@ const FAQ = [
   },
 ];
 
-const INSTALL = [
-  {
-    phone: "iPhone and iPad",
-    steps: [
-      { icon: Share, text: "Tap Share: at the bottom on iPhone (tap ••• first if you don't see it), at the top on iPad." },
-      { icon: SquarePlus, text: "Tap Add to Home Screen, then Add." },
-    ],
-  },
-  {
-    phone: "Android",
-    steps: [
-      { icon: EllipsisVertical, text: "Open this site in Chrome and tap the menu." },
-      { icon: SquarePlus, text: "Tap Install app or Add to Home screen." },
-    ],
-  },
-];
-
 export default function HomePage() {
   return (
     <PageShell>
@@ -129,25 +112,7 @@ export default function HomePage() {
               </h2>
               <p className="mt-2 text-ink-500">Nothing to download from an app store. It also works in any web browser, on a computer too.</p>
             </div>
-            <div className="mt-6 max-w-xl">
-              <InstallApp />
-            </div>
-            <div className="mt-7 grid gap-4 md:grid-cols-2">
-              {INSTALL.map(({ phone, steps }) => (
-                <div key={phone} className="rounded-xl bg-white p-5">
-                  <p className="text-[12px] font-semibold tracking-[0.12em] text-ink-500 uppercase">{phone}</p>
-                  <ol className="mt-3 space-y-3">
-                    {steps.map(({ icon: Icon, text }, index) => (
-                      <li key={text} className="flex items-center gap-3">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#FCEDEA] font-semibold text-attn-ink">{index + 1}</span>
-                        <Icon className="size-5 shrink-0 text-primary-700" aria-hidden="true" />
-                        <span className="text-ink-900">{text}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-            </div>
+            <HomeInstall />
           </div>
         </section>
 

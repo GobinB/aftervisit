@@ -91,6 +91,8 @@ export default function SharePage() {
 
   async function create() {
     setError(null);
+    // The sample is fictional: show the finished page and save nothing.
+    if (flow.isSample) return router.push("/h/demo");
     const named = rows.map((r) => ({ ...r, name: r.name.trim() })).filter((r) => r.name);
     if (!named.length) return setError("Add at least one person to share with.");
     if (usePin && !/^\d{4}$/.test(pin)) return setError("Choose a 4-digit PIN, or turn the PIN off.");
@@ -252,7 +254,8 @@ export default function SharePage() {
         {COPY.linkAccess}
       </p>
 
-      <label htmlFor="consent" className="mt-5 flex cursor-pointer gap-3 rounded-2xl border border-border-200 bg-white p-4">
+      {flow.isSample ? null : (
+        <label htmlFor="consent" className="mt-5 flex cursor-pointer gap-3 rounded-2xl border border-border-200 bg-white p-4">
         <input
           id="consent"
           type="checkbox"
@@ -261,7 +264,8 @@ export default function SharePage() {
           className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-primary-700"
         />
         <span>{COPY.consentLabel}</span>
-      </label>
+        </label>
+      )}
 
       {error ? (
         <p ref={errorRef} tabIndex={-1} role="alert" className="mt-5 rounded-xl bg-attn-bg px-4 py-3 text-attn-ink">
@@ -274,11 +278,19 @@ export default function SharePage() {
           Back to review
         </Link>
         <Button className="w-full sm:w-auto sm:min-w-56" onClick={create} disabled={busy}>
-          {busy ? "Creating…" : "Create handoff"}
+          {flow.isSample ? "See the finished handoff" : busy ? "Creating…" : "Create handoff"}
         </Button>
       </div>
       <p className="mt-3 flex items-center gap-2 text-sm text-ink-500">
-        <Lock size={14} aria-hidden="true" /> The link expires in 30 days. You can delete it any time.
+        {flow.isSample ? (
+          <>
+            <Info size={14} aria-hidden="true" /> This is a sample, so nothing is saved and no links are made.
+          </>
+        ) : (
+          <>
+            <Lock size={14} aria-hidden="true" /> The link expires in 30 days. You can delete it any time.
+          </>
+        )}
       </p>
     </div>
   );

@@ -30,7 +30,7 @@ export const COPY = {
   expired: "This care update has expired. Links last 30 days to keep health information from lingering online.",
   deleted: "This care update was deleted by the person who created it.",
   revoked: "The person who shared this care update removed access for this link.",
-  notFound: "This link is not valid. Check that it was copied in full.",
+  notFound: "Check that it was copied in full. If it still does not open, ask the person who sent it for a new link.",
   ackSuccess: (name: string, creator?: string) =>
     `Thanks, ${name}. ${creator ? creator : "The person who shared this"} will see that you've read this.`,
   emptySection: "The summary did not mention any. Add one if you know of something.",
