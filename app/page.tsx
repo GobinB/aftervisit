@@ -55,7 +55,7 @@ const FAQ = [
   },
   {
     q: "Does it send reminders by text?",
-    a: "No. It does not send texts or alerts. You can add the circle's calendar link to your phone's calendar, so appointments and reminders show up there.",
+    a: "It never sends texts or email. If you turn on notifications in the app on your phone, it can remind you the evening before an appointment, in the morning when reminders are due and, if you choose, at medicine times. You can also add the circle's calendar link to your phone's calendar.",
   },
   {
     q: "Is it covered by HIPAA?",

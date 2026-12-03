@@ -8,6 +8,8 @@ import { getActor } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { getCircle } from "@/services/circles";
 import { getOwnPhone } from "@/services/members";
+import { NotificationSettings } from "@/components/notifications/NotificationSettings";
+import { getNotifyState } from "@/services/notifications";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -19,11 +21,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
   if (actor.kind !== "caregiver") notFound();
   const canDelete = can(actor, "circle:delete", { circleId: id });
   if (!canDelete) notFound();
-  const [content, ownPhone] = await Promise.all([getCircle(actor, id), getOwnPhone(actor, id)]);
+  const [content, ownPhone, notify] = await Promise.all([getCircle(actor, id), getOwnPhone(actor, id), getNotifyState(actor, id)]);
   if (!content) notFound();
   return (
     <>
-      <CircleFrame personName={content.person_name} subtitle={roleLine(actor)} tabs={circleTabs(actor, id)} help="Your phone number, the time zone where the person lives, and deleting this circle." active="settings">
+      <CircleFrame personName={content.person_name} subtitle={roleLine(actor)} tabs={circleTabs(actor, id)} help="Your phone number, notifications, the time zone where the person lives, and deleting this circle." active="settings">
         <div className="max-w-xl space-y-6">
           <section aria-labelledby="phone-title" className="rounded-2xl border border-border-200 bg-white p-5 sm:p-6">
             <h2 id="phone-title" className="font-display border-b border-border-200 pb-3 text-section text-primary-900">
@@ -32,6 +34,18 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
             <p className="mt-4 mb-3 text-ink-500">People in the circle see it on People and on the Emergency page, so they can tap to call you.</p>
             <PhoneField circleId={id} initial={ownPhone} label="Your number" help="Leave it blank and save to remove it." />
           </section>
+          {notify?.ready ? (
+            <section id="notifications" aria-labelledby="notify-title" className="scroll-mt-20 rounded-2xl border border-border-200 bg-white p-5 sm:p-6">
+              <h2 id="notify-title" className="font-display border-b border-border-200 pb-3 text-section text-primary-900">
+                Notifications
+              </h2>
+              <p className="mt-4 mb-4 text-ink-500">
+                Messages on your phone or computer about {content.person_name}&apos;s appointments and reminders. They show on the lock screen, so they never name a medicine or
+                say what an appointment is for.
+              </p>
+              <NotificationSettings circleId={id} publicKey={notify.publicKey} kinds={notify.kinds} initial={notify.settings} helper={false} />
+            </section>
+          ) : null}
           <section aria-labelledby="zone-title" className="rounded-2xl border border-border-200 bg-white p-5 sm:p-6">
             <h2 id="zone-title" className="font-display border-b border-border-200 pb-3 text-section text-primary-900">
               Where {content.person_name} lives

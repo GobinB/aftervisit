@@ -32,6 +32,8 @@ const TIME_ZONE_EFFECTIVE = "November 16, 2026";
 const ACCOUNTS_EFFECTIVE = "November 20, 2026";
 /** A cookie remembers the welcome was read, and what home aides and day programs see is said in full. */
 const WELCOME_EFFECTIVE = "November 24, 2026";
+/** Notifications on phones and computers, delivered by Apple, Google, Mozilla and Microsoft. */
+const NOTIFICATIONS_EFFECTIVE = "December 1, 2026";
 
 const PROMISES: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Eye, title: "You decide who sees what", body: "Each person gets their own link to only the parts you choose. Turn off any link at any time." },
@@ -65,7 +67,7 @@ export default function PrivacyPage() {
   const provider = providerDisclosure();
   // OpenAI reads the photos, PDF or text of a visit summary itself; otherwise photos are read on the phone.
   const reads = provider.readsPages;
-  const effective = WELCOME_EFFECTIVE;
+  const effective = NOTIFICATIONS_EFFECTIVE;
   return (
     <PageShell>
       <main id="main" className="flex-1 overflow-x-clip">
@@ -156,6 +158,12 @@ export default function PrivacyPage() {
                       of each visit you add (a short summary, what to watch for, good to know, and questions for the next visit). Also the
                       time zone where the person lives (such as Eastern Time), taken from your phone or computer, so dates and medicine times
                       are right in the calendar link.
+                    </li>
+                    <li>
+                      <strong>If you turn on notifications.</strong> For each phone or computer you turn them on for: the address its
+                      browser gives for delivering them, two keys that lock each one so only that device can read it, and that device&apos;s
+                      time zone, for quiet hours. Also which notifications you chose, your quiet hours, and a record of what was sent and
+                      when, so nothing is sent twice.
                     </li>
                     <li>
                       <strong>The people you add:</strong> their name, role, which parts they can see, an optional phone number (added by you, or
@@ -361,6 +369,15 @@ export default function PrivacyPage() {
                       keeps its own copy of those too. Leave medicines out on the same page and they drop out of that calendar at its next
                       update.
                     </li>
+                    <li>
+                      If you turn on notifications, each one travels through the delivery service of your phone or browser:{" "}
+                      <strong>Apple</strong> for iPhone, iPad and Safari, <strong>Google</strong> for Chrome and Android,{" "}
+                      <strong>Mozilla</strong> for Firefox, <strong>Microsoft</strong> for Edge on Windows. It is locked so the delivery
+                      service cannot read it; the service sees only that a notification went to that device, and when. A notification holds
+                      one short line, such as &ldquo;Time for Rosa&apos;s 8 AM medicines&rdquo;: the person&apos;s name, a time, and how many
+                      reminders or appointments. It never names a medicine, a dose, or what a reminder or appointment is for. It shows on
+                      your lock screen, where anyone holding your phone can read it.
+                    </li>
                     <li>Vercel Web Analytics counts page visits without cookies.</li>
                     <li>These companies handle information only to provide their service to us. We do not sell or share it with anyone else.</li>
                     <li>All Hands Care links to a few other sites. What happens there follows their privacy terms, not this policy.</li>
@@ -386,6 +403,11 @@ export default function PrivacyPage() {
                     <li>Our database provider keeps backup copies for up to 7 days, so erased information leaves the backups within a week.</li>
                     <li>A shared visit summary (handoff) is deleted {TTL_DAYS} days after it is made, with any attached original.</li>
                     <li>
+                      A device stops getting notifications, and its details are deleted, when you turn them off, when a person&apos;s link
+                      is turned off or replaced, when the circle is deleted, when its delivery service says the device is gone, or after 180
+                      days without opening the circle there. The record of what was sent is deleted after 60 days.
+                    </li>
+                    <li>
                       A helper&apos;s browser stays signed in to a circle while their link works: up to {LINK_IDLE_DAYS} days after they last open it,
                       and never more than {LINK_MAX_DAYS} days after the link was made.
                     </li>
@@ -398,7 +420,8 @@ export default function PrivacyPage() {
                     Cookies are used only to run the site: to keep you signed in, to keep a helper&apos;s link open on their phone, to remember
                     that a person tapped Got it on the welcome (it holds only which link, so the welcome is not shown again on that
                     device), to remember which circle you opened last, and for a few minutes while Google sign-in finishes. None are used for ads or tracking,
-                    and page visits are counted without cookies.
+                    and page visits are counted without cookies. Your browser also remembers, on that device only, whether you turned
+                    notifications on there or tapped Not now.
                   </p>
                 </section>
 
@@ -409,6 +432,10 @@ export default function PrivacyPage() {
                     <li>Delete a circle from its Settings. Nobody can open it again, every link stops working, and it is erased after 30 days.</li>
                     <li>Delete saved photos of a visit summary from Care summary, Saved visit summaries.</li>
                     <li>Turn the calendar link on or off, or replace it, from Calendar, Add to my calendar.</li>
+                    <li>
+                      Turn notifications on or off, choose which ones, and set quiet hours: the caregiver on Settings, people in the circle on
+                      Account. &ldquo;Turn off all notifications&rdquo; stops them on every device at once.
+                    </li>
                     <li>Only share information you are allowed to share: you confirm this when you start a circle.</li>
                   </ul>
                 </section>
@@ -489,7 +516,15 @@ export default function PrivacyPage() {
                     the app. All Hands Care organizes what you and the clinician wrote; it does not give medical advice.
                   </p>
                   <p>
-                    <strong>Latest change, {WELCOME_EFFECTIVE}:</strong> the first time a person opens a circle, a welcome says who
+                    <strong>Latest change, {NOTIFICATIONS_EFFECTIVE}:</strong> anyone in a circle can turn on notifications on their
+                    phone or computer. They travel through Apple&apos;s, Google&apos;s, Mozilla&apos;s or Microsoft&apos;s delivery
+                    service, locked so that service cannot read them, and show on the lock screen. They say only the person&apos;s name, a
+                    time and how many things are due, never a medicine&apos;s name or what an appointment is for. We keep each device&apos;s
+                    delivery address, keys and time zone, your choices, and a record of what was sent. Before, All Hands Care sent no
+                    notifications.
+                  </p>
+                  <p>
+                    <strong>Before that, {WELCOME_EFFECTIVE}:</strong> the first time a person opens a circle, a welcome says who
                     added them and what they can see. A cookie remembers that they tapped Got it, so it is not shown again on that phone
                     or computer; it holds only which link it was. We also now say in full what home aides and day programs see: the
                     reminders given to them, not everyone&apos;s, and the calendar, medicines and care summary unless you hide them. What

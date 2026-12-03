@@ -126,6 +126,8 @@ jobs:
       - name: Test settings
         run: |
           eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
+          # Notification keys for this run only (e2e/notifications.spec.ts).
+          VAPID="$(npx web-push generate-vapid-keys --json)"
           {
             echo "SUPABASE_URL=$API_URL"
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
@@ -136,6 +138,8 @@ jobs:
             echo "CRON_SECRET=$(openssl rand -hex 16)"
             echo "IP_HASH_SALT=$(openssl rand -hex 16)"
             echo "NEXT_PUBLIC_APP_URL=http://localhost:3005"
+            echo "VAPID_PUBLIC_KEY=$(node -e 'console.log(JSON.parse(process.argv[1]).publicKey)' "$VAPID")"
+            echo "VAPID_PRIVATE_KEY=$(node -e 'console.log(JSON.parse(process.argv[1]).privateKey)' "$VAPID")"
           } > .env.local
 
       - name: Install Playwright browsers

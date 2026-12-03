@@ -1,4 +1,4 @@
-// The database after migrations 0001-0025, as the Supabase CLI writes it. Regenerate with:
+// The database after migrations 0001-0026, as the Supabase CLI writes it. Regenerate with:
 // supabase gen types typescript --local > store/types.gen.ts
 export type Json =
   | string
@@ -784,6 +784,161 @@ export type Database = {
             columns: ["circle_id"]
             isOneToOne: false
             referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notify_devices: {
+        Row: {
+          auth: string
+          circle_id: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_seen_at: string
+          link_tag: string | null
+          member_id: string | null
+          p256dh: string
+          time_zone: string | null
+          user_id: string | null
+        }
+        Insert: {
+          auth: string
+          circle_id: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_seen_at?: string
+          link_tag?: string | null
+          member_id?: string | null
+          p256dh: string
+          time_zone?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          auth?: string
+          circle_id?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_seen_at?: string
+          link_tag?: string | null
+          member_id?: string | null
+          p256dh?: string
+          time_zone?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notify_devices_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notify_devices_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notify_sent: {
+        Row: {
+          circle_id: string
+          kind: string
+          recipient: string
+          sent_at: string
+          slot: string
+        }
+        Insert: {
+          circle_id: string
+          kind: string
+          recipient: string
+          sent_at?: string
+          slot: string
+        }
+        Update: {
+          circle_id?: string
+          kind?: string
+          recipient?: string
+          sent_at?: string
+          slot?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notify_sent_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notify_settings: {
+        Row: {
+          appointments: boolean
+          changes: boolean
+          circle_id: string
+          enabled: boolean
+          id: string
+          medicines: boolean
+          member_id: string | null
+          needs_someone: boolean
+          quiet_end: string | null
+          quiet_start: string | null
+          reminders: boolean
+          turned_on_at: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          appointments?: boolean
+          changes?: boolean
+          circle_id: string
+          enabled?: boolean
+          id?: string
+          medicines?: boolean
+          member_id?: string | null
+          needs_someone?: boolean
+          quiet_end?: string | null
+          quiet_start?: string | null
+          reminders?: boolean
+          turned_on_at?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          appointments?: boolean
+          changes?: boolean
+          circle_id?: string
+          enabled?: boolean
+          id?: string
+          medicines?: boolean
+          member_id?: string | null
+          needs_someone?: boolean
+          quiet_end?: string | null
+          quiet_start?: string | null
+          reminders?: boolean
+          turned_on_at?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notify_settings_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notify_settings_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
             referencedColumns: ["id"]
           },
         ]

@@ -44,6 +44,20 @@ export const env = {
    * build reads its own, so it can never open a key made on the live site.
    */
   circleKeySecret: data.preview ? deploymentSetting("CIRCLE_KEY_SECRET") : requiredInProduction("CIRCLE_KEY_SECRET"),
+  /**
+   * Notifications (lib/notify/send.ts). The key pair identifies this site to the browsers' push
+   * services. Both empty means notifications are off: the screens do not offer them and nothing is
+   * sent. Make a pair once with `npx web-push generate-vapid-keys`. A preview build reads its own.
+   */
+  vapidPublicKey: deploymentSetting("VAPID_PUBLIC_KEY"),
+  vapidPrivateKey: deploymentSetting("VAPID_PRIVATE_KEY"),
+  /** How a push service can reach whoever runs the site: an https address or mailto:. Never localhost (Apple refuses it). */
+  vapidSubject: process.env.VAPID_SUBJECT || "https://www.allhandscare.org",
 };
+
+/** True when this deployment can send notifications. */
+export function notificationsReady(): boolean {
+  return Boolean(env.vapidPublicKey && env.vapidPrivateKey);
+}
 
 export const RATE_LIMITS = { extract: 10, create: 10, ack: 30, update: 60, manage: 60, feedback: 20, circleKey: 120 } as const;
