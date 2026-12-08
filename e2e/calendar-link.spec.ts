@@ -110,23 +110,27 @@ test("the calendar file carries medicine times, and leaves them out when switche
   const ics = await response.text();
   expect(ics.split("\r\n").every((line) => new TextEncoder().encode(line).length <= 75)).toBe(true);
 
-  const metformin = entries(ics, "med-").filter((lines) => lines.includes("SUMMARY:Metformin · 500 mg · 1 tablet"));
-  expect(metformin).toHaveLength(2);
-  expect(metformin[0]).toContain("DTSTART:20261102T080000");
-  expect(metformin[1]).toContain("DTSTART:20261102T200000");
-  expect(metformin[0]).toContain("RRULE:FREQ=DAILY");
-
-  const b12 = entries(ics, "med-").find((lines) => lines.some((l) => l.startsWith("SUMMARY:Vitamin B12")));
-  expect(b12).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,TH");
-  // November 2, 2026 is a Monday.
-  expect(b12).toContain("DTSTART:20261102T093000");
-
+  // Every medicine entry is only "Medicine time": the times are there, what to take is not.
+  const meds = entries(ics, "med-");
+  expect(meds).toHaveLength(4);
+  for (const lines of meds) {
+    expect(lines).toContain("SUMMARY:Medicine time");
+    expect(lines).toContain("DESCRIPTION:Open All Hands Care to see what to take.");
+  }
+  const at = (start: string) => meds.filter((lines) => lines.includes(`DTSTART:${start}`));
+  // Metformin, twice a day.
+  expect(at("20261102T080000")).toHaveLength(1);
+  expect(at("20261102T200000")).toHaveLength(1);
+  expect(at("20261102T080000")[0]).toContain("RRULE:FREQ=DAILY");
+  // Vitamin B12 on Mondays and Thursdays. November 2, 2026 is a Monday.
+  expect(at("20261102T093000")[0]).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,TH");
   // Only when needed: no time, no entry. Stopped: ends the day before it was stopped.
-  expect(ics).not.toContain("Acetaminophen");
-  const naproxen = entries(ics, "med-").find((lines) => lines.some((l) => l.startsWith("SUMMARY:Naproxen")));
-  expect(naproxen).toContain("RRULE:FREQ=DAILY;UNTIL=20261104T235959");
-  // What the medicine is for stays with the circle.
-  expect(ics).not.toContain("Blood sugar");
+  expect(at("20261001T120000")[0]).toContain("RRULE:FREQ=DAILY;UNTIL=20261104T235959");
+  // No medicine name, dose, amount or reason anywhere in the file.
+  const unfolded = ics.replace(/\r\n /g, "");
+  for (const secret of ["Metformin", "500 mg", "1 tablet", "Vitamin B12", "1000 mcg", "Acetaminophen", "Naproxen", "220 mg", "Blood sugar"]) {
+    expect(unfolded).not.toContain(secret);
+  }
 
   // The caregiver leaves medicines out: the next read has none.
   const off = await page.request.patch(`${API}/rest/v1/calendar_feeds?circle_id=eq.${s.circleId}`, { headers: admin, data: { include_medicines: false } });
@@ -134,7 +138,7 @@ test("the calendar file carries medicine times, and leaves them out when switche
   const without = await (await page.request.get(`/api/calendar/${token}.ics`)).text();
   expect(without).toContain("X-WR-CALNAME:Rosa Delgado's care");
   expect(entries(without, "med-")).toHaveLength(0);
-  expect(without).not.toContain("Metformin");
+  expect(without).not.toContain("Medicine time");
 
   // Turned off: the address is gone.
   expect((await page.request.delete(`${API}/rest/v1/calendar_feeds?circle_id=eq.${s.circleId}`, { headers: admin })).ok()).toBe(true);
@@ -153,19 +157,21 @@ test("subscribe page: medicines switch, how soon changes show, and what the cale
 
   const toggle = page.getByRole("switch", { name: /Put medicine times in the calendar/ });
   await expect(toggle).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByText(/receive each medicine's name, strength and times, and keep their own copy/)).toBeVisible();
+  await expect(page.getByText(/each medicine time shows as “Medicine time”, without the medicine's name, dose or notes/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "How soon changes show" })).toBeVisible();
   for (const app of ["Google Calendar", "Apple Calendar", "Outlook"]) await expect(page.locator("dt", { hasText: app })).toBeVisible();
   const box = await toggle.boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(48);
 
   const feedUrl = async () => (await page.getByRole("link", { name: /Apple Calendar/ }).getAttribute("href"))!.replace(/^webcal:\/\/[^/]+/, "");
-  expect(await (await page.request.get(await feedUrl())).text()).toContain("Metformin");
+  const on = await (await page.request.get(await feedUrl())).text();
+  expect(on).toContain("SUMMARY:Medicine time");
+  expect(on).not.toContain("Metformin");
 
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await expect(page.getByText("Off: only appointments and reminders")).toBeVisible();
-  expect(await (await page.request.get(await feedUrl())).text()).not.toContain("Metformin");
+  expect(await (await page.request.get(await feedUrl())).text()).not.toContain("Medicine time");
 
   // The setting is kept, and a new link keeps it too.
   await page.reload();
@@ -179,18 +185,19 @@ test("subscribe page: medicines switch, how soon changes show, and what the cale
 
   await page.getByRole("switch", { name: /Put medicine times/ }).click();
   await expect(page.getByRole("switch", { name: /Put medicine times/ })).toHaveAttribute("aria-checked", "true");
-  expect(await (await page.request.get(await feedUrl())).text()).toContain("Metformin");
+  expect(await (await page.request.get(await feedUrl())).text()).toContain("SUMMARY:Medicine time");
 
   // Nothing scrolls sideways, on a computer or a phone.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("privacy pages say the calendar company receives medicine names and times, with the date", async ({ page }, info) => {
+test("privacy pages say medicines show in the calendar link as Medicine time, without names", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop-chrome", "Text check; run once");
   await page.goto("/privacy");
-  await expect(page.getByText(/With medicines on \(they are on unless you turn them off\), it also receives each medicine's name, strength/)).toBeVisible();
+  await expect(page.getByText(/With medicines on \(they are on unless you turn them off\), it also receives the times medicines are taken, each shown as “Medicine time” without the medicine's name, dose or notes/)).toBeVisible();
+  await expect(page.getByText(/Medicines appear as “Medicine time”, without their names, doses or notes/)).toBeVisible();
   await expect(page.getByText(/(Latest change|Before that), \w+ \d+, \d{4}:.*the calendar link now carries medicine times/)).toBeVisible();
   await expect(page.getByText(/not\s+medicines/)).toHaveCount(0);
   await page.goto("/privacy/health-data");
-  await expect(page.getByText(/unless you leave them out, medicine names, strengths and times/)).toBeVisible();
+  await expect(page.getByText(/unless you leave them out, medicine times shown as “Medicine time” without names, doses or notes/)).toBeVisible();
 });

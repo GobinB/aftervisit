@@ -26,6 +26,11 @@ import type { HelperRole, VisibilityArea } from "@/lib/schema/circles";
  *
  * "notifications:own" is turning notifications on or off for yourself, on your own devices. What each
  * notification may be about still follows the read actions above (lib/notify/kinds.ts).
+ *
+ * "calendar:share" is the circle's calendar link: turning it on, making a new one, putting medicines
+ * in or leaving them out, and turning it off. "documents:manage" is the saved photos and PDFs of visit
+ * summaries: listing, opening, keeping and deleting them. Both are the caregiver's alone, on purpose
+ * apart from "calendar:edit" and "documents:read", which people in the circle can have.
  */
 export const ACTIONS = [
   "members:manage",
@@ -66,6 +71,8 @@ export const ACTIONS = [
   "account:save:own",
   "welcome:done:own",
   "notifications:own",
+  "calendar:share",
+  "documents:manage",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];
@@ -109,6 +116,7 @@ const OWNER: Cell[] = [
   "deny",
   "deny",
   "allow",
+  "allow", "allow",
 ];
 
 const FAMILY: Cell[] = [
@@ -128,6 +136,7 @@ const FAMILY: Cell[] = [
   "allow",
   "allow",
   "allow",
+  "deny", "deny",
 ];
 
 const CARE_MANAGER: Cell[] = [
@@ -147,6 +156,7 @@ const CARE_MANAGER: Cell[] = [
   "allow",
   "allow",
   "allow",
+  "deny", "deny",
 ];
 
 const AIDE: Cell[] = [
@@ -166,6 +176,7 @@ const AIDE: Cell[] = [
   "allow",
   "allow",
   "allow",
+  "deny", "deny",
 ];
 
 export const GRID: Record<Role, Record<Action, Cell>> = {

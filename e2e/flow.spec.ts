@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { SAMPLE_SOURCE_TEXT, sampleDraft, SAMPLE_RECIPIENTS } from "../lib/sample";
+import { signInCaregiver } from "./sign-in-caregiver";
 
 /** Each test gets its own fake client IP so the hourly rate limits never collide. */
 async function isolateIp(page: Page) {
@@ -158,6 +159,8 @@ test("sample visit: personal links, task update, acknowledgment, dashboard, revo
 
 test("pasted text reaches Review in under 3 seconds", async ({ page }) => {
   await isolateIp(page);
+  // Reading a summary is only for a signed-in caregiver.
+  await signInCaregiver(page.context(), page.request);
   await page.goto("/new");
   await page.getByRole("button", { name: "Paste the text instead" }).click();
   await page.getByLabel("Paste the summary text").fill(readFileSync("tests/fixtures/cerner.txt", "utf8"));
@@ -173,6 +176,8 @@ test("pasted text reaches Review in under 3 seconds", async ({ page }) => {
 
 test("text-based PDF upload produces a draft", async ({ page }) => {
   await isolateIp(page);
+  // Reading a summary is only for a signed-in caregiver.
+  await signInCaregiver(page.context(), page.request);
   await page.goto("/new");
   await page.locator('input[type="file"][accept*="pdf"]').setInputFiles("public/sample-avs.pdf");
   await expect(page.getByText("sample-avs.pdf")).toBeVisible();
@@ -197,6 +202,8 @@ test("scanned PDF shows the take-a-photo suggestion", async ({ page }) => {
   })();
   await maker.close();
   test.skip(!pdf, "page.pdf() is only available in Chromium");
+  // Reading a summary is only for a signed-in caregiver.
+  await signInCaregiver(page.context(), page.request);
   await page.goto("/new");
   await page.locator('input[type="file"][accept*="pdf"]').setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: pdf! });
   await page.getByRole("button", { name: "Build the handoff" }).click();
@@ -227,6 +234,8 @@ test("photo is read in the browser; only text is sent", async ({ page }, info) =
     if (r.url().includes("/api/")) bodies.push(`${r.headers()["content-type"]}`);
   });
 
+  // Reading a summary is only for a signed-in caregiver.
+  await signInCaregiver(page.context(), page.request);
   await page.goto("/new");
   await page.locator('input[type="file"][multiple]').setInputFiles({ name: "avs-photo.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Done: read 1 page" }).click();
@@ -256,6 +265,8 @@ test("several photos: pages can be added, moved and removed before Done", async 
 
 test("a medicine marked Please check this holds the medicines confirm until it is looked at", async ({ page }) => {
   await isolateIp(page);
+  // Reading a summary is only for a signed-in caregiver.
+  await signInCaregiver(page.context(), page.request);
   await page.goto("/new");
   await page.getByRole("button", { name: "Paste the text instead" }).click();
   await page.getByLabel("Paste the summary text").fill(readFileSync("tests/fixtures/urgent-care.txt", "utf8"));
@@ -443,8 +454,19 @@ test("security headers and noindex on /h routes", async ({ page }, info) => {
   expect(html).not.toMatch(/eyJhbGci|sb_secret_|sb_publishable_/);
 });
 
+test("extract: without signing in, 401 and no draft", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chrome", "API-level check; run once");
+  const ip = `10.${rand()}.${rand()}.${rand()}`;
+  const r = await page.request.post("/api/extract", { headers: { "x-forwarded-for": ip }, data: { text: SAMPLE_SOURCE_TEXT } });
+  expect(r.status()).toBe(401);
+  const body = await r.json();
+  expect(body.error).toBe("unauthorized");
+  expect(body.draft).toBeUndefined();
+});
+
 test("abuse: the 11th extract in an hour returns a friendly 429", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop-chrome", "API-level check; run once");
+  await signInCaregiver(page.context(), page.request);
   const ip = `10.${rand()}.${rand()}.${rand()}`;
   const statuses: number[] = [];
   for (let i = 0; i < 11; i++) {
@@ -490,6 +512,8 @@ test("cron purge requires the bearer secret and removes expired rows", async ({ 
 test("attached original: served through a checked link, gone the moment the handoff is deleted", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop-chrome", "storage check; run once");
   await isolateIp(page);
+  // Reading a summary is only for a signed-in caregiver.
+  await signInCaregiver(page.context(), page.request);
   await page.goto("/new");
   await page.locator('input[type="file"][accept*="pdf"]').setInputFiles("public/sample-avs.pdf");
   await page.getByLabel("Your first name").fill("Jordan");
@@ -640,6 +664,8 @@ test("review: 'See it in the original' marks the clinic's sentence; a phone swap
 
 test("review: Good to know replaces Other notes, and nothing asks for lines to be placed", async ({ page }) => {
   await isolateIp(page);
+  // Reading a summary is only for a signed-in caregiver.
+  await signInCaregiver(page.context(), page.request);
   await page.goto("/new");
   await page.getByRole("button", { name: "Paste the text instead" }).click();
   await page.getByLabel("Paste the summary text").fill(`${readFileSync("tests/fixtures/cerner.txt", "utf8")}\nOther instructions:\nLow-salt diet.\nMaplewood Clinic, 44 Orchard Lane, Maple Falls, OH 44000\n`);

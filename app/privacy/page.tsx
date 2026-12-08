@@ -283,7 +283,8 @@ export default function PrivacyPage() {
                     </li>
                     <li>
                       If you turn on the calendar link, anyone who has that link can see the circle&apos;s appointments, reminders and, unless
-                      you leave them out, medicine names, strengths and times. Make a new link, leave medicines out, or turn it off any time from
+                      you leave them out, medicine times. Medicines appear as &ldquo;Medicine time&rdquo;, without their names, doses or notes.
+                      Make a new link, leave medicines out, or turn it off any time from
                       Calendar, Add to my calendar.
                     </li>
                     <li>Pages opened from a link ask search engines not to index them.</li>
@@ -365,8 +366,8 @@ export default function PrivacyPage() {
                     <li>
                       If you add the calendar link to Google Calendar, Apple Calendar or Outlook, that company receives the appointments and
                       reminders (titles, times, places and notes) and keeps its own copy under its own privacy terms. With medicines on (they
-                      are on unless you turn them off), it also receives each medicine&apos;s name, strength and the times it is taken, and
-                      keeps its own copy of those too. Leave medicines out on the same page and they drop out of that calendar at its next
+                      are on unless you turn them off), it also receives the times medicines are taken, each shown as &ldquo;Medicine
+                      time&rdquo; without the medicine&apos;s name, dose or notes, and keeps its own copy of those too. Leave medicines out on the same page and they drop out of that calendar at its next
                       update.
                     </li>
                     <li>

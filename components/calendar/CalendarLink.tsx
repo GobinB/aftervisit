@@ -7,9 +7,9 @@ import { subscribeLinks } from "@/lib/calendar-links";
 
 const big = "flex min-h-14 w-full items-center gap-3 rounded-xl border-2 px-4 text-left text-[16px] font-bold transition-colors";
 
-/** What the calendar company receives when medicines are on. The privacy page says the same. */
+/** What the calendar link shows when medicines are on. The privacy page says the same. */
 const MEDICINES_SHARED =
-  "With medicines on, Google, Apple or Microsoft receive each medicine's name, strength and times, and keep their own copy under their own privacy terms.";
+  "With medicines on, each medicine time shows as \u201cMedicine time\u201d, without the medicine's name, dose or notes: open All Hands Care to see what to take. Google, Apple or Microsoft receive those times and keep their own copy under their own privacy terms.";
 
 /**
  * One-tap ways to add the circle's calendar to Google, Apple or Outlook, a switch for medicine
@@ -107,7 +107,7 @@ export function CalendarLink({
           <span className="flex-1">
             <span className="block text-[16px] font-bold text-ink-900">Put medicine times in the calendar</span>
             <span className="block text-[13px] text-ink-500">
-              {medsPending ? "Saving" : meds ? "On: each medicine shows at the times it is taken" : "Off: only appointments and reminders"}
+              {medsPending ? "Saving" : meds ? "On: \u201cMedicine time\u201d at each time a medicine is taken" : "Off: only appointments and reminders"}
             </span>
           </span>
           <span

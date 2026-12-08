@@ -6,10 +6,11 @@ const TOKEN = "[token]";
 /**
  * Next segment is a bearer secret:
  * `/i/<invite>`, `/h/<share token>` (including `/manage` and `/manage/view`),
- * and the same values on `/api/invites/<invite>` and `/api/handoffs/<token>`.
+ * the same values on `/api/invites/<invite>` and `/api/handoffs/<token>`, and the calendar link's
+ * `/api/calendar/<token>.ics` (the whole segment, `.ics` included, so no part of the token is kept).
  * `/api/handoffs/<token>/recipients/<id>` keeps `<id>`: it is a row uuid, not a key.
  */
-const SECRET_SEGMENT = /^\/(?:i|h|api\/invites|api\/handoffs)\/[^/]+/;
+const SECRET_SEGMENT = /^\/(?:i|h|api\/invites|api\/handoffs|api\/calendar)\/[^/]+/;
 
 /** Fields the insights script may carry beside `url`. 2.0.1 does not pass them into beforeSend; scrub them if it ever does. */
 const LOCATION_FIELDS = ["route", "path", "referrer"] as const;

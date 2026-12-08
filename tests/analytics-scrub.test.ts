@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { BeforeSendEvent } from "@vercel/analytics/next";
-import { scrubAnalyticsEvent } from "@/lib/analytics-scrub";
+import { scrubAnalyticsEvent, scrubAnalyticsUrl } from "@/lib/analytics-scrub";
 
 /** The installed script's beforeSend event is `{ type, url }`. Route, path, and referrer are optional extras. */
 type Incoming = BeforeSendEvent & { route?: string; path?: string; referrer?: string };
@@ -43,6 +43,21 @@ describe("scrubAnalyticsEvent", () => {
       type: "pageview",
       url: "https://aftervisit.example/h/[token]",
     });
+  });
+
+  test("replaces the calendar link's token, .ics and all", () => {
+    expect(page("https://aftervisit.example/api/calendar/LONGTOKEN.ics")).toEqual({
+      type: "pageview",
+      url: "https://aftervisit.example/api/calendar/[token]",
+    });
+    const token = "Zx9_-aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789ab";
+    expect(page(`https://aftervisit.example/api/calendar/${token}.ics?x=1#y`)?.url).toBe("https://aftervisit.example/api/calendar/[token]");
+    expect(scrubAnalyticsUrl(`/api/calendar/${token}.ics`)).toBe("/api/calendar/[token]");
+    for (const field of ["route", "path", "referrer"] as const) {
+      const event = page("https://aftervisit.example/", { [field]: `https://aftervisit.example/api/calendar/${token}.ics` }) as Incoming;
+      expect(event[field]).toBe("https://aftervisit.example/api/calendar/[token]");
+      expect(JSON.stringify(event)).not.toContain(token);
+    }
   });
 
   test("keeps nested paths after the token", () => {

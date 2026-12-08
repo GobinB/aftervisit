@@ -175,3 +175,24 @@ describe("phone numbers and the Emergency page", () => {
   });
 });
 
+
+describe("caregiver-only: the calendar link and saved visit photos", () => {
+  test("only the caregiver can share the calendar link or manage saved visit summaries", () => {
+    for (const action of ["calendar:share", "documents:manage"] as const) {
+      for (const role of ROLES) expect(can(actor(role), action, { circleId: CIRCLE }), `${role} ${action}`).toBe(role === "owner");
+      expect(can(caregiver("owner"), action, { circleId: OTHER }), action).toBe(false);
+      expect(can(stranger, action, { circleId: CIRCLE }), action).toBe(false);
+      const noRole: Actor = { kind: "caregiver", userId: "user-owner", circleIds: [CIRCLE], role: null, accessToken: "token" };
+      expect(can(noRole, action, { circleId: CIRCLE }), action).toBe(false);
+    }
+  });
+
+  test("they stay apart from calendar:edit and documents:read, which people in the circle can have", () => {
+    expect(can(helper("family"), "calendar:edit", { circleId: CIRCLE })).toBe(true);
+    expect(can(helper("family"), "calendar:share", { circleId: CIRCLE })).toBe(false);
+    for (const role of ["family", "care_manager"] as const) {
+      expect(can(helper(role), "documents:read", { circleId: CIRCLE }), role).toBe(true);
+      expect(can(helper(role), "documents:manage", { circleId: CIRCLE }), role).toBe(false);
+    }
+  });
+});
