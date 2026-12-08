@@ -1,5 +1,5 @@
 import type { CareEvent, Repeat } from "@/lib/schema/events";
-import { doseText, scheduleText, type Medication } from "@/lib/schema/medications";
+import type { Medication } from "@/lib/schema/medications";
 import { vtimezone, zonedToUtc } from "@/lib/time-zone";
 
 /**
@@ -11,10 +11,15 @@ import { vtimezone, zonedToUtc } from "@/lib/time-zone";
  * 2:00 in Kentucky). Until a circle's zone is known, the times float as before.
  */
 export type FeedReminder = { id: string; title: string; dueDate: string; who: string | null };
-export type FeedMedicine = Pick<
-  Medication,
-  "id" | "name" | "dose" | "amount" | "form" | "schedule" | "every" | "weekdays" | "times" | "startDate" | "stopDate" | "status" | "updatedAt"
->;
+/**
+ * Only what places a medicine's entries on the calendar. A calendar link can be forwarded, and the
+ * file is read by the calendar company, so no name, dose, amount, form or note ever reaches it.
+ */
+export type FeedMedicine = Pick<Medication, "id" | "schedule" | "every" | "weekdays" | "times" | "startDate" | "stopDate" | "status" | "updatedAt">;
+
+/** What every medicine entry in a calendar link says. What to take stays inside the app. */
+export const MEDICINE_SUMMARY = "Medicine time";
+export const MEDICINE_DESCRIPTION = "Open All Hands Care to see what to take.";
 
 const RRULE: Record<Exclude<Repeat, "none">, string> = {
   daily: "FREQ=DAILY",
@@ -105,7 +110,8 @@ const MED_MINUTES = 15;
  * (lib/med-days.ts `medsOnDay`): from the start date (or, with none, the day it was last changed),
  * and up to the day before it was stopped. "Only when needed" medicines have no days and stay out,
  * and so does a stopped one with no stop date. A medicine with a schedule but no time of day
- * becomes an all-day entry, as the Calendar page lists it under "Any time".
+ * becomes an all-day entry, as the Calendar page lists it under "Any time". Each entry is titled
+ * "Medicine time" and says only to open the app: the medicine itself is never named.
  */
 export function medicineLines(med: FeedMedicine, host: string, now: Date, tz: string | null = null): string[] {
   if (med.schedule === "as_needed") return [];
@@ -139,9 +145,6 @@ export function medicineLines(med: FeedMedicine, host: string, now: Date, tz: st
   const last = med.status === "stopped" && med.stopDate ? addDays(med.stopDate, -1) : null;
   if (last && last < first) return [];
 
-  const dose = doseText(med);
-  const summary = escapeText(dose ? `${med.name} · ${dose}` : med.name);
-  const description = escapeText(scheduleText(med));
   const modified = new Date(med.updatedAt);
   const common = (uid: string) => [
     "BEGIN:VEVENT",
@@ -149,7 +152,7 @@ export function medicineLines(med: FeedMedicine, host: string, now: Date, tz: st
     `DTSTAMP:${stamp(now)}`,
     ...(Number.isNaN(modified.getTime()) ? [] : [`LAST-MODIFIED:${stamp(modified)}`]),
   ];
-  const tail = [`SUMMARY:${summary}`, `DESCRIPTION:${description}`, "CATEGORIES:Medicine", "TRANSP:TRANSPARENT", "END:VEVENT"];
+  const tail = [`SUMMARY:${escapeText(MEDICINE_SUMMARY)}`, `DESCRIPTION:${escapeText(MEDICINE_DESCRIPTION)}`, "CATEGORIES:Medicine", "TRANSP:TRANSPARENT", "END:VEVENT"];
 
   const times = [...new Set(med.times)].filter((time) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time)).sort();
   if (!times.length) {

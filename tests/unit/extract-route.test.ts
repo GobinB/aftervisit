@@ -5,15 +5,22 @@ import { parse } from "@/lib/parse";
 import { SAMPLE_SOURCE_TEXT } from "@/lib/sample";
 
 vi.mock("server-only", () => ({}));
-const limits = { signedIn: true, underDailyLimit: true, dailyCalls: [] as unknown[][] };
+const limits = { signedIn: true as boolean | "helper", underDailyLimit: true, dailyCalls: [] as unknown[][], rateCalls: 0 };
 vi.mock("@/lib/ratelimit", () => ({
-  checkRateLimit: async () => true,
+  checkRateLimit: async () => (limits.rateCalls++, true),
   checkDailyLimit: async (...args: unknown[]) => {
     limits.dailyCalls.push(args);
     return limits.underDailyLimit;
   },
 }));
-vi.mock("@/lib/auth", () => ({ getActor: async () => (limits.signedIn ? { kind: "caregiver", userId: "user-1" } : null) }));
+vi.mock("@/lib/auth", () => ({
+  getActor: async () =>
+    limits.signedIn === "helper"
+      ? { kind: "helper", memberId: "member-1", circleId: "circle-1", role: "family", visibility: {} }
+      : limits.signedIn
+        ? { kind: "caregiver", userId: "user-1" }
+        : null,
+}));
 vi.mock("@/lib/access", () => ({ json: (data: unknown, status = 200) => Response.json(data, { status }) }));
 
 const provider: { current: ExtractionProvider } = { current: null as unknown as ExtractionProvider };
@@ -52,7 +59,7 @@ function pdfForm(bytes: Uint8Array) {
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  Object.assign(limits, { signedIn: true, underDailyLimit: true, dailyCalls: [] });
+  Object.assign(limits, { signedIn: true, underDailyLimit: true, dailyCalls: [], rateCalls: 0 });
 });
 
 describe("POST /api/extract", () => {
@@ -128,15 +135,35 @@ describe("POST /api/extract", () => {
     expect(body.provider).toBe("heuristic");
   });
 
-  it("without signing in, the model is never used and nothing is counted", async () => {
+  it("without signing in, every kind of request gets 401 and nothing is read, parsed or counted", async () => {
     const { readPages, extract } = fakeModel("works");
     limits.signedIn = false;
-    expect(await (await post(photos(1))).json()).toEqual({ fallback: "read_on_device" });
-    expect((await (await post({ text: SAMPLE_SOURCE_TEXT })).json()).provider).toBe("heuristic");
-    expect((await (await post(pdfForm(new Uint8Array(readFileSync("public/sample-avs.pdf"))))).json()).provider).toBe("heuristic");
+    const requests = [photos(1), { text: SAMPLE_SOURCE_TEXT }, { text: SAMPLE_SOURCE_TEXT, reader: "builtin" }, pdfForm(new Uint8Array(readFileSync("public/sample-avs.pdf")))];
+    for (const body of requests) {
+      const res = await post(body);
+      expect(res.status).toBe(401);
+      const json = await res.json();
+      expect(json.error).toBe("unauthorized");
+      expect(json.draft).toBeUndefined();
+      expect(json.fallback).toBeUndefined();
+    }
     expect(readPages).not.toHaveBeenCalled();
     expect(extract).not.toHaveBeenCalled();
     expect(limits.dailyCalls).toEqual([]);
+    expect(limits.rateCalls).toBe(0);
+  });
+
+  it("someone in the circle through their link is not a caregiver, and gets 401", async () => {
+    const { extract } = fakeModel("works");
+    limits.signedIn = "helper";
+    expect((await post({ text: SAMPLE_SOURCE_TEXT })).status).toBe(401);
+    expect(extract).not.toHaveBeenCalled();
+  });
+
+  it("a signed-in caregiver still goes through the hourly rate limit", async () => {
+    fakeModel("works");
+    await post({ text: SAMPLE_SOURCE_TEXT });
+    expect(limits.rateCalls).toBe(1);
   });
 
   it("text the phone read is never counted", async () => {

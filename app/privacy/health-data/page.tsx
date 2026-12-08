@@ -65,7 +65,8 @@ export default function HealthDataPage() {
             </li>
             <li>
               If you choose to add the calendar link to Google Calendar, Apple Calendar or Outlook: that company, which receives
-              appointments, reminders and, unless you leave them out, medicine names, strengths and times, and keeps its own copy.
+              appointments, reminders and, unless you leave them out, medicine times shown as &ldquo;Medicine time&rdquo; without names,
+              doses or notes, and keeps its own copy.
             </li>
             <li>No one else, unless the law requires it. We do not sell health information.</li>
           </ul>

@@ -4,6 +4,7 @@ import type { Actor } from "@/lib/auth";
 import { caregiverDisplayName } from "@/lib/caregiver-name";
 import { env } from "@/lib/env";
 import { buildCalendar, type FeedMedicine, type FeedReminder } from "@/lib/ics";
+import { can } from "@/lib/permissions";
 import { CircleContentSchema } from "@/lib/schema/circles";
 import type { CareEvent } from "@/lib/schema/events";
 import { clientFor, serviceClient } from "@/store/db";
@@ -14,13 +15,14 @@ export type FeedStatus = { url: string; createdAt: string; includeMedicines: boo
 
 const feedUrl = (token: string) => `${env.appUrl}/api/calendar/${token}.ics`;
 
-function isCaregiver(actor: Actor, circleId: string): actor is Extract<Actor, { kind: "caregiver" }> {
-  return actor.kind === "caregiver" && actor.circleIds.includes(circleId);
+/** The calendar link is the caregiver's alone ("calendar:share"), never anyone with "calendar:edit". */
+function canShare(actor: Actor, circleId: string): actor is Extract<Actor, { kind: "caregiver" }> {
+  return can(actor, "calendar:share", { circleId }) && actor.kind === "caregiver";
 }
 
 /** The circle's calendar link, for its caregiver, or null when it is off. */
 export async function getFeed(actor: Actor, circleId: string): Promise<FeedStatus | undefined> {
-  if (!isCaregiver(actor, circleId)) return undefined;
+  if (!canShare(actor, circleId)) return undefined;
   const { data } = await clientFor(actor).from("calendar_feeds").select("token, created_at, include_medicines").eq("circle_id", circleId).maybeSingle();
   return data ? { url: feedUrl(data.token as string), createdAt: data.created_at as string, includeMedicines: data.include_medicines !== false } : null;
 }
@@ -33,7 +35,7 @@ export async function startFeed(
   actor: Actor,
   circleId: string,
 ): Promise<{ ok: true; url: string; includeMedicines: boolean } | { ok: false; error: string }> {
-  if (!isCaregiver(actor, circleId)) return { ok: false, error: "Only the caregiver can share the calendar." };
+  if (!canShare(actor, circleId)) return { ok: false, error: "Only the caregiver can share the calendar." };
   const token = randomBytes(32).toString("base64url");
   const db = clientFor(actor);
   const { data: old } = await db.from("calendar_feeds").select("include_medicines").eq("circle_id", circleId).maybeSingle();
@@ -46,7 +48,7 @@ export async function startFeed(
 
 /** Puts medicines into the link, or leaves them out. Calendar apps follow at their next update. */
 export async function setFeedMedicines(actor: Actor, circleId: string, include: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!isCaregiver(actor, circleId)) return { ok: false, error: "Only the caregiver can change the calendar link." };
+  if (!canShare(actor, circleId)) return { ok: false, error: "Only the caregiver can change the calendar link." };
   const { data, error } = await clientFor(actor)
     .from("calendar_feeds")
     .update({ include_medicines: include })
@@ -58,7 +60,7 @@ export async function setFeedMedicines(actor: Actor, circleId: string, include: 
 }
 
 export async function stopFeed(actor: Actor, circleId: string): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!isCaregiver(actor, circleId)) return { ok: false, error: "Only the caregiver can turn off the calendar link." };
+  if (!canShare(actor, circleId)) return { ok: false, error: "Only the caregiver can turn off the calendar link." };
   const { error } = await clientFor(actor).from("calendar_feeds").delete().eq("circle_id", circleId);
   if (error) return { ok: false, error: "The calendar link could not be turned off. Try again." };
   return { ok: true };
@@ -67,7 +69,8 @@ export async function stopFeed(actor: Actor, circleId: string): Promise<{ ok: tr
 /**
  * The calendar file for a link, or null when the link is unknown or its circle was deleted.
  * Appointments (with repeats), open reminders that have a due date and, unless the caregiver left
- * them out, medicine times as repeating entries on the days the Calendar page shows them.
+ * them out, medicine times as repeating entries on the days the Calendar page shows them. A medicine
+ * entry is only "Medicine time": its name, dose and notes are not even read here.
  */
 export async function feedFile(token: string): Promise<string | null> {
   if (!FEED_TOKEN_RE.test(token)) return null;
@@ -90,7 +93,8 @@ export async function feedFile(token: string): Promise<string | null> {
     includeMedicines
       ? db
           .from("medications")
-          .select("id, name, dose, amount, form, schedule, every, weekdays, times, start_date, stop_date, status, updated_at")
+          // Never the name, dose or notes: the calendar file only says "Medicine time".
+          .select("id, schedule, every, weekdays, times, start_date, stop_date, status, updated_at")
           .eq("circle_id", circleId)
           .neq("schedule", "as_needed")
           .or(`status.eq.active,stop_date.gte.${yearAgo}`)
@@ -128,10 +132,6 @@ export async function feedFile(token: string): Promise<string | null> {
   }));
   const medicines: FeedMedicine[] = (meds.data ?? []).map((row) => ({
     id: row.id as string,
-    name: row.name as string,
-    dose: (row.dose as string | null) ?? null,
-    amount: (row.amount as string | null) ?? null,
-    form: (row.form as FeedMedicine["form"]) ?? null,
     schedule: row.schedule as FeedMedicine["schedule"],
     every: (row.every as number | null) ?? null,
     weekdays: ((row.weekdays as number[] | null) ?? []).map(Number),

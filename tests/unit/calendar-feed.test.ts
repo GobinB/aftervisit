@@ -92,6 +92,7 @@ describe("calendar link", () => {
 /** A stand-in for the database the calendar file is read from, recording which tables were asked for. */
 function feedDb(includeMedicines: boolean) {
   const asked: string[] = [];
+  const selected: Record<string, string> = {};
   const rows: Record<string, unknown> = {
     calendar_feeds: { circle_id: circleId, include_medicines: includeMedicines },
     circles: { content: { person_name: "Rosa Delgado" }, owner_id: "user-owner" },
@@ -101,10 +102,15 @@ function feedDb(includeMedicines: boolean) {
     medications: [
       {
         id: "med-a",
+        // Even if the database handed these back, none of them may reach the file.
         name: "Metformin",
         dose: "500 mg",
-        amount: null,
+        amount: "2 tablets",
         form: "tablet",
+        reason: "Blood sugar",
+        instructions: "Take with breakfast",
+        prescriber: "Dr. Example",
+        notes: "Crush and mix with applesauce",
         schedule: "daily",
         every: null,
         weekdays: [],
@@ -123,11 +129,13 @@ function feedDb(includeMedicines: boolean) {
       then: (resolve: (value: unknown) => void) => resolve(result),
       maybeSingle: async () => result,
     };
-    for (const name of ["select", "eq", "neq", "or", "is", "not", "limit"]) self[name] = () => self;
+    for (const name of ["eq", "neq", "or", "is", "not", "limit"]) self[name] = () => self;
+    self.select = (columns: string) => ((selected[table] = columns), self);
     return self;
   };
   return {
     asked,
+    selected,
     client: {
       from: (table: string) => (asked.push(table), chain(table)),
       auth: { admin: { getUserById: async () => ({ data: { user: { user_metadata: { name: "Sam Example" } } } }) } },
@@ -136,16 +144,35 @@ function feedDb(includeMedicines: boolean) {
 }
 
 describe("calendar file", () => {
-  test("carries medicine times when medicines are on", async () => {
+  test("carries medicine times when medicines are on, each one only as Medicine time", async () => {
     const db = feedDb(true);
     serviceClient.mockReturnValue(db.client);
-    const file = await feedFile("a".repeat(43));
+    const file = (await feedFile("a".repeat(43))) as string;
     expect(db.asked).toContain("medications");
     expect(file).toContain("X-WR-CALNAME:Rosa Delgado's care");
     expect(file).toContain("UID:med-med-a-0800@");
     expect(file).toContain("UID:med-med-a-2000@");
-    expect(file).toContain("SUMMARY:Metformin · 500 mg · Tablet");
     expect(file).toContain("RRULE:FREQ=DAILY");
+    const lines = file.replace(/\r\n /g, "").split("\r\n");
+    const medEntries = file.split("BEGIN:VEVENT").slice(1).filter((block) => block.includes("UID:med-"));
+    expect(medEntries).toHaveLength(2);
+    expect(lines.filter((line) => line.startsWith("SUMMARY:"))).toEqual(["SUMMARY:Medicine time", "SUMMARY:Medicine time"]);
+    expect(lines.filter((line) => line.startsWith("DESCRIPTION:"))).toEqual([
+      "DESCRIPTION:Open All Hands Care to see what to take.",
+      "DESCRIPTION:Open All Hands Care to see what to take.",
+    ]);
+  });
+
+  test("no medicine name, dose or note appears anywhere in the .ics output", async () => {
+    const db = feedDb(true);
+    serviceClient.mockReturnValue(db.client);
+    // Unfolded, so a word split across a folded line is still found.
+    const file = ((await feedFile("a".repeat(43))) as string).replace(/\r\n /g, "").toLowerCase();
+    for (const secret of ["Metformin", "500 mg", "2 tablets", "tablet", "Blood sugar", "Take with breakfast", "Dr. Example", "applesauce"]) {
+      expect(file).not.toContain(secret.toLowerCase());
+    }
+    // And they are not even asked for.
+    expect(db.selected.medications).not.toMatch(/\b(name|dose|amount|form|reason|instructions|prescriber|notes)\b/);
   });
 
   test("leaves medicines out, without reading them, when the caregiver turned them off", async () => {

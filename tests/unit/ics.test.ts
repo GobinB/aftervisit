@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "vitest";
-import { buildCalendar, escapeText, type FeedMedicine, foldLine, medicineLines, subscribeLinks } from "@/lib/ics";
+import { buildCalendar, escapeText, type FeedMedicine, foldLine, MEDICINE_DESCRIPTION, MEDICINE_SUMMARY, medicineLines, subscribeLinks } from "@/lib/ics";
 import { medsOnDay } from "@/lib/med-days";
 import type { CareEvent } from "@/lib/schema/events";
 import type { Medication } from "@/lib/schema/medications";
@@ -184,17 +184,23 @@ describe("medicines in the calendar link", () => {
     expect(list[0].get("DTEND")).toBe("20261102T081500");
     expect(list[1].get("DTSTART")).toBe("20261102T200000");
     expect(list[0].get("RRULE")).toBe("FREQ=DAILY");
-    expect(list[0].get("SUMMARY")).toBe("Lisinopril · 10 mg · 1 tablet");
-    expect(list[0].get("DESCRIPTION")).toBe("Every day at 8 AM and 8 PM");
+    expect(list[0].get("SUMMARY")).toBe("Medicine time");
+    expect(list[0].get("DESCRIPTION")).toBe("Open All Hands Care to see what to take.");
     expect(list[0].get("TRANSP")).toBe("TRANSPARENT");
     expect(list[0].get("LAST-MODIFIED")).toBe("20261101T100000Z");
   });
 
-  it("sends only the name, strength and times: not the reason, instructions or prescriber", () => {
-    const text = medicineLines(med({}), "allhandscare.org", NOW).join("\n");
-    expect(text).not.toContain("Blood pressure");
-    expect(text).not.toContain("Take with food");
-    expect(text).not.toContain("Dr. Example");
+  it("never names the medicine: no name, dose, amount, form, reason, instructions or prescriber", () => {
+    const m = med({ form: "tablet", times: ["08:00"] });
+    const allDay = med({ times: [] });
+    const text = [...medicineLines(m, "allhandscare.org", NOW), ...medicineLines(allDay, "allhandscare.org", NOW)].join("\n");
+    for (const secret of ["Lisinopril", "10 mg", "1 tablet", "Tablet", "Blood pressure", "Take with food", "Dr. Example"]) {
+      expect(text.toLowerCase()).not.toContain(secret.toLowerCase());
+    }
+    const summaries = text.split("\n").filter((line) => line.startsWith("SUMMARY:"));
+    const descriptions = text.split("\n").filter((line) => line.startsWith("DESCRIPTION:"));
+    expect(summaries).toEqual([`SUMMARY:${MEDICINE_SUMMARY}`, `SUMMARY:${MEDICINE_SUMMARY}`]);
+    expect(descriptions).toEqual([`DESCRIPTION:${MEDICINE_DESCRIPTION}`, `DESCRIPTION:${MEDICINE_DESCRIPTION}`]);
   });
 
   it("writes the repeat rule for each schedule", () => {
@@ -236,15 +242,13 @@ describe("medicines in the calendar link", () => {
     expect(entry.get("DTEND")).toBe("20261103T000500");
   });
 
-  it("escapes and folds long medicine text", () => {
+  it("a medicine with a long, odd name still shows only Medicine time", () => {
     const m = med({ name: "Amoxicillin; clavulanate, extended release \\ chewable", dose: "875 mg/125 mg", amount: "1 tablet, twice\nwith water" });
     const ics = buildCalendar({ name: "Rosa Delgado's care", events: [], reminders: [], medicines: [m], goingName: () => null, host: "allhandscare.org", now: NOW });
-    const lines = ics.split("\r\n");
-    expect(lines.every((line) => new TextEncoder().encode(line).length <= 75)).toBe(true);
+    expect(ics.split("\r\n").every((line) => new TextEncoder().encode(line).length <= 75)).toBe(true);
     const unfolded = ics.replace(/\r\n /g, "");
-    expect(unfolded).toContain(
-      "SUMMARY:Amoxicillin\\; clavulanate\\, extended release \\\\ chewable · 875 mg/125 mg · 1 tablet\\, twice\\nwith water\r\n",
-    );
+    expect(unfolded).toContain("SUMMARY:Medicine time\r\n");
+    expect(unfolded).not.toMatch(/amoxicillin|clavulanate|875 mg|with water/i);
   });
 
   it("adds medicines to the file only when given, so the switch can leave them out", () => {
@@ -265,8 +269,8 @@ describe("time zones: a 7:00 medicine is 7:00 where the person lives", () => {
       ],
       reminders: [{ id: "r1", title: "Pick up refill", dueDate: "2026-11-20", who: null }],
       medicines: [
-        { id: "m1", name: "Lisinopril", dose: "10 mg", amount: null, form: null, schedule: "daily", every: null, weekdays: [], times: ["07:00"], startDate: "2026-11-01", stopDate: null, status: "active", updatedAt: "2026-11-01T12:00:00Z" },
-        { id: "m2", name: "Metformin", dose: null, amount: null, form: null, schedule: "daily", every: null, weekdays: [], times: ["21:00"], startDate: "2026-11-01", stopDate: "2026-11-16", status: "stopped", updatedAt: "2026-11-16T03:00:00Z" },
+        { id: "m1", schedule: "daily", every: null, weekdays: [], times: ["07:00"], startDate: "2026-11-01", stopDate: null, status: "active", updatedAt: "2026-11-01T12:00:00Z" },
+        { id: "m2", schedule: "daily", every: null, weekdays: [], times: ["21:00"], startDate: "2026-11-01", stopDate: "2026-11-16", status: "stopped", updatedAt: "2026-11-16T03:00:00Z" },
       ],
       goingName: () => null,
       host: "allhandscare.org",

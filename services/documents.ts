@@ -1,5 +1,6 @@
 import "server-only";
 import type { Actor } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { fileKind, MAX_SEALED_PAGE_BYTES, SEALED_PAGE_OVERHEAD, type CreateDocumentInput, type StoredDocumentKey, type VisitDocument } from "@/lib/schema/documents";
 import { clientFor, serviceClient } from "@/store/db";
 
@@ -42,21 +43,24 @@ function toDocument(row: Row): VisitDocument {
   };
 }
 
-/** Saved summaries are the caregiver's alone. Row security checks the same thing again. */
-function isCaregiver(actor: Actor, circleId: string): actor is Extract<Actor, { kind: "caregiver" }> {
-  return actor.kind === "caregiver" && actor.circleIds.includes(circleId);
+/**
+ * Saved summaries are the caregiver's alone ("documents:manage", never "documents:read", which people
+ * in the circle can have). Row security checks the same thing again.
+ */
+function canManage(actor: Actor, circleId: string): boolean {
+  return can(actor, "documents:manage", { circleId });
 }
 
 /** The row, read as the caregiver, so a document in another circle is simply not found. */
 async function ownRow(actor: Actor, circleId: string, id: string): Promise<Row | null> {
-  if (!isCaregiver(actor, circleId)) return null;
+  if (!canManage(actor, circleId)) return null;
   const { data, error } = await clientFor(actor).from("visit_documents").select(COLUMNS).eq("circle_id", circleId).eq("id", id).maybeSingle();
   if (error || !data) return null;
   return data as Row;
 }
 
 export async function listDocuments(actor: Actor, circleId: string, limit = 100): Promise<VisitDocument[] | null> {
-  if (!isCaregiver(actor, circleId)) return null;
+  if (!canManage(actor, circleId)) return null;
   const { data, error } = await clientFor(actor)
     .from("visit_documents")
     .select(COLUMNS)
@@ -73,7 +77,7 @@ export async function getDocument(actor: Actor, circleId: string, id: string): P
 }
 
 export async function createDocument(actor: Actor, input: CreateDocumentInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  if (!isCaregiver(actor, input.circleId)) return { ok: false, error: "Only the caregiver can keep visit summaries." };
+  if (!canManage(actor, input.circleId)) return { ok: false, error: "Only the caregiver can keep visit summaries." };
   const { data, error } = await clientFor(actor)
     .from("visit_documents")
     .insert({

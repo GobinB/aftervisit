@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Scan after-visit summary", robots: {
 export const dynamic = "force-dynamic";
 
 export default async function NewLayout({ children }: { children: React.ReactNode }) {
-  // OpenAI reads only for a signed-in caregiver (see app/api/extract); anyone else's photos are read on the phone.
+  // Only a signed-in caregiver can have a summary read (app/api/extract answers anyone else with 401).
   const readsPages = providerDisclosure().readsPages && (await getActor())?.kind === "caregiver";
   return (
     <>
