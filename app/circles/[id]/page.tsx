@@ -115,6 +115,7 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
         publicKey={notify.publicKey}
         personName={personName}
         settingsHref={actor.kind === "caregiver" ? `/circles/${id}/settings#notifications` : `/circles/${id}/account?show=notifications`}
+        showFeed={notify.kinds.includes("feed")}
         helper={actor.kind === "helper"}
       />
     ) : null;

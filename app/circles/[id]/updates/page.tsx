@@ -1,10 +1,11 @@
-import { ArrowDown, ArrowUp, Download, HeartHandshake, LockKeyhole, NotebookPen } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, Download, HeartHandshake, LockKeyhole, NotebookPen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHead } from "@/components/circles/PageHead";
 import { Composer, RefreshFeed, Thread } from "@/components/journal/Journal";
 import { getActor } from "@/lib/auth";
+import { notificationsReady } from "@/lib/env";
 import { can } from "@/lib/permissions";
 import { Cursor } from "@/lib/schema/journal";
 import { journalPage } from "@/services/journal";
@@ -41,6 +42,11 @@ export default async function UpdatesPage({
             <Link className={link} href={base}>
               <ArrowUp size={17} />
               Latest updates
+            </Link>
+          ) : notificationsReady() ? (
+            <Link className={link} href={owner ? `/circles/${id}/settings#notifications` : `/circles/${id}/account?show=notifications`}>
+              <Bell size={17} aria-hidden="true" />
+              Feed notifications
             </Link>
           ) : null
         }

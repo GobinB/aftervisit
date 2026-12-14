@@ -5,7 +5,7 @@ import { linkTag } from "@/lib/helper-cookie";
 import { helperFromRow, type MemberAccessRow } from "@/lib/helper-actor";
 import { UPDATE_AREAS, type UpdateArea } from "@/lib/link-life";
 import { kindsFor, type NotifyKind, type NotifySettings, type PushSubscriptionInput, type SettingsInput } from "@/lib/notify/kinds";
-import { planCircle, wallClock, type CircleSnapshot, type DatedEvent, type DatedTodo, type Planned, type Recipient } from "@/lib/notify/plan";
+import { FEED_WINDOW_MS, planCircle, wallClock, type CircleSnapshot, type DatedEvent, type DatedTodo, type Planned, type Recipient } from "@/lib/notify/plan";
 import { pushTo } from "@/lib/notify/send";
 import { can } from "@/lib/permissions";
 import { CircleContentSchema } from "@/lib/schema/circles";
@@ -52,6 +52,7 @@ function settingsQuery(db: SupabaseClient, actor: Actor, circleId: string) {
 function toSettings(row: Record<string, unknown>): NotifySettings {
   return {
     enabled: Boolean(row.enabled),
+    feed: Boolean(row.feed_since),
     changes: Boolean(row.changes),
     appointments: Boolean(row.appointments),
     reminders: Boolean(row.reminders),
@@ -114,7 +115,12 @@ export async function turnOnDevice(actor: Actor, circleId: string, subscription:
         .maybeSingle()
     : await db
         .from("notify_settings")
-        .insert({ circle_id: circleId, ...owner(actor), turned_on_at: now })
+        .insert({
+          circle_id: circleId,
+          ...owner(actor),
+          turned_on_at: now,
+          feed_since: can(actor, "updates:read", { circleId }) ? now : null,
+        })
         .select("*")
         .maybeSingle();
   if (saved.error || !saved.data) return { ok: false, error: generic };
@@ -196,9 +202,11 @@ export async function saveSettings(actor: Actor, input: SettingsInput): Promise<
   const db = clientFor(actor);
   const current = await settingsQuery(db, actor, circleId).maybeSingle();
   if (current.error || !current.data) return { ok: false, error: "Turn notifications on first." };
+  const changeFeed = input.feed !== undefined && input.feed !== Boolean(current.data.feed_since) && can(actor, "updates:read", { circleId });
   const { data, error } = await db
     .from("notify_settings")
     .update({
+      ...(changeFeed ? { feed_since: input.feed ? new Date().toISOString() : null } : {}),
       changes: input.changes,
       appointments: input.appointments,
       reminders: input.reminders,
@@ -339,6 +347,7 @@ async function recipientsFor(db: SupabaseClient, circleId: string, devices: Devi
   let caregiverZone: string | null = null;
   for (const row of settings.data ?? []) {
     const settingsRow = toSettings(row);
+    const feedSince = row.feed_since as string | null;
     if (row.user_id) {
       const userId = row.user_id as string;
       if (!owners.has(userId)) continue;
@@ -349,6 +358,7 @@ async function recipientsFor(db: SupabaseClient, circleId: string, devices: Devi
         key,
         actor: { kind: "caregiver", userId, circleIds: [circleId], role: "owner", accessToken: "" },
         settings: settingsRow,
+        feedSince,
         devices: mine.map((device) => ({ id: device.id, timeZone: device.time_zone })),
         lastChangesSentAt: lastChanges.get(key) ?? null,
         sentNeeds: needsSent.get(key),
@@ -377,6 +387,7 @@ async function recipientsFor(db: SupabaseClient, circleId: string, devices: Devi
       key,
       actor,
       settings: settingsRow,
+      feedSince,
       devices: usable.map((device) => ({ id: device.id, timeZone: device.time_zone })),
       lastSeenAt: member.last_seen_at,
       lastToldAt: member.last_told_at,
@@ -387,6 +398,27 @@ async function recipientsFor(db: SupabaseClient, circleId: string, devices: Devi
   }
   if (stale.length) await db.from("notify_devices").delete().in("id", stale);
   return { recipients, caregiverZone };
+}
+
+/** Only routing metadata leaves the journal. Keep this independent of time-sensitive reminders. */
+async function recentPosts(db: SupabaseClient, circleId: string, now: Date, recipients: Recipient[]): Promise<CircleSnapshot["posts"]> {
+  if (!recipients.some((r) => r.devices.length && r.feedSince && can(r.actor, "updates:read", { circleId }))) return [];
+  const since = new Date(now.getTime() - FEED_WINDOW_MS).toISOString();
+  const [posts, sent] = await Promise.all([
+    db.from("journal_posts").select("id, author_member_id, audience, created_at").eq("circle_id", circleId)
+      .gt("created_at", since).lte("created_at", now.toISOString()).order("created_at", { ascending: false }),
+    db.from("notify_sent").select("recipient, slot").eq("circle_id", circleId).eq("kind", "feed").gt("sent_at", since),
+  ]);
+  if (posts.error || sent.error) throw new Error("load_failed");
+  for (const recipient of recipients) {
+    recipient.sentPosts = new Set(sent.data.filter((row) => row.recipient === recipient.key).map((row) => row.slot as string));
+  }
+  return posts.data.map((row) => ({
+    id: row.id,
+    authorMemberId: row.author_member_id,
+    audience: row.audience,
+    createdAt: row.created_at,
+  }));
 }
 
 async function snapshot(db: SupabaseClient, circleId: string, fallbackZone: string | null, now: Date): Promise<CircleSnapshot | null> {
@@ -417,6 +449,7 @@ async function snapshot(db: SupabaseClient, circleId: string, fallbackZone: stri
     id: circleId,
     personName: content.success ? content.data.person_name : "",
     timeZone: zone ?? null,
+    posts: [],
     medications: (meds.data ?? []).map(toMedication),
     events: (events.data ?? []).map(toEvent),
     todos: (todos.data ?? []).map(toTodo),
@@ -453,6 +486,12 @@ export async function runNotifications(now = new Date()): Promise<RunSummary> {
       if (!recipients.length) continue;
       const circle = await snapshot(db, circleId, caregiverZone, now);
       if (!circle) continue;
+      try {
+        circle.posts = await recentPosts(db, circleId, now, recipients);
+      } catch {
+        // A journal outage must not prevent medication reminders from going out.
+        summary.failed++;
+      }
       summary.circles++;
       const byId = new Map(devices.map((device) => [device.id, device]));
       for (const planned of planCircle(circle, recipients, now)) {

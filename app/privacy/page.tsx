@@ -387,7 +387,8 @@ export default function PrivacyPage() {
                       <strong>Mozilla</strong> for Firefox, <strong>Microsoft</strong> for Edge on Windows. It is locked so the delivery
                       service cannot read it; the service sees only that a notification went to that device, and when. A notification holds
                       one short line, such as &ldquo;Time for Rosa&apos;s 8 AM medicines&rdquo;: the person&apos;s name, a time, and how many
-                      reminders or appointments. It never names a medicine, a dose, or what a reminder or appointment is for. It shows on
+                      reminders or appointments. A Family feed alert only says there’s a new update. It leaves out names, text and photos.
+                      A notification never names a medicine, a dose, or what a reminder or appointment is for. It shows on
                       your lock screen, where anyone holding your phone can read it.
                     </li>
                     <li>Vercel Web Analytics counts page visits without cookies.</li>

@@ -40,8 +40,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
                 Notifications
               </h2>
               <p className="mt-4 mb-4 text-ink-500">
-                Messages on your phone or computer about {content.person_name}&apos;s appointments and reminders. They show on the lock screen, so they never name a medicine or
-                say what an appointment is for.
+                Get alerts for {content.person_name}&apos;s appointments, reminders and new Family feed posts. Lock screen alerts never name a medicine,
+                show a post or say what an appointment is for.
               </p>
               <NotificationSettings circleId={id} publicKey={notify.publicKey} kinds={notify.kinds} initial={notify.settings} helper={false} />
             </section>

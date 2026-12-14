@@ -140,6 +140,33 @@ test("a person with a link has the same choices on Account", async ({ page, cont
   await expect(panel.getByRole("button", { name: "Turn on reminders" })).toBeVisible();
 });
 
+test("a family member can manage new post alerts from the feed", async ({ page, context }, info) => {
+  test.skip(!ready || !seeded || info.project.name !== "desktop-chrome", "Chromium with local notification keys");
+  const { circleId, patToken } = seeded!;
+  await context.grantPermissions(["notifications"], { origin: info.project.use.baseURL });
+  // Stand in for the push service. This circle has no posts or other items to send.
+  await page.addInitScript(() => {
+    const subscription = { endpoint: "https://fcm.googleapis.com/fcm/send/test-feed", keys: { p256dh: "p".repeat(40), auth: "a".repeat(16) } };
+    Object.defineProperty(PushManager.prototype, "subscribe", { value: async () => ({ toJSON: () => subscription }) });
+  });
+  await page.goto(`/i/${patToken}`);
+  await page.waitForURL(`**/circles/${circleId}`);
+  await page.goto(`/circles/${circleId}/updates`);
+  await page.getByRole("link", { name: "Feed notifications" }).click();
+  await page.waitForURL(`**/circles/${circleId}/account?show=notifications`);
+  const panel = page.getByRole("region", { name: "Notifications" });
+  await panel.getByRole("button", { name: "Turn on reminders" }).click();
+  const toggle = panel.getByRole("switch", { name: "Family feed" });
+  await expect(toggle).toBeChecked();
+  const since = async () => (await rest(`/rest/v1/notify_settings?circle_id=eq.${circleId}&select=feed_since`))[0]?.feed_since;
+  const start = await since();
+  expect(start).toBeTruthy();
+  await toggle.click();
+  await expect.poll(since).toBeNull();
+  await toggle.click();
+  await expect.poll(async () => Date.parse(await since())).toBeGreaterThan(Date.parse(start));
+});
+
 async function worker(page: Page, context: BrowserContext) {
   await page.goto("/offline");
   await page.evaluate(async () => {
@@ -165,6 +192,7 @@ test("the service worker shows every push at once, and a tap opens the page it n
       await Promise.all(waits);
     };
     await send(JSON.stringify({ title: "Medicine time", body: "Time for Rosa's 8 AM medicines.", url: "/privacy", tag: "c:medicines" }));
+    await send(JSON.stringify({ title: "Family feed", body: "Your circle has a new update. Tap to read it.", url: "/circles/example/updates", tag: "c:feed" }));
     await send("not json");
     await send(JSON.stringify({ title: "Elsewhere", body: "x", url: "https://example.com/phish", tag: "c:other" }));
     const list = await scope.registration.getNotifications();
@@ -173,6 +201,7 @@ test("the service worker shows every push at once, and a tap opens the page it n
   expect(shown).toEqual(
     expect.arrayContaining([
       { title: "Medicine time", body: "Time for Rosa's 8 AM medicines.", url: "/privacy" },
+      { title: "Family feed", body: "Your circle has a new update. Tap to read it.", url: "/circles/example/updates" },
       { title: "All Hands Care", body: "Open the app to see what is new.", url: "/" },
       // Only pages on this site: another site's address opens the home page.
       { title: "Elsewhere", body: "x", url: "/" },

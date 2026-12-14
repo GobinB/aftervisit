@@ -38,6 +38,8 @@ export const REMINDER_MORNING = "08:00";
 export const REMINDER_LATEST = "20:00";
 
 const MINUTE = 60_000;
+/** Keep posts through overnight quiet hours, with a one-day cutoff for stale alerts. */
+export const FEED_WINDOW_MS = 24 * 60 * MINUTE;
 
 export type PlannedDevice = { id: string; timeZone: string | null };
 
@@ -56,6 +58,9 @@ export type Recipient = {
   lastChangesSentAt?: string | null;
   /** The "needs someone" items already sent to them ("event:<id>", "todo:<id>"). */
   sentNeeds?: ReadonlySet<string>;
+  /** Start of the current feed opt-in. Never alert on a backlog after switching it back on. */
+  feedSince?: string | null;
+  sentPosts?: ReadonlySet<string>;
 };
 
 /** `createdBy` is "caregiver:<id>" or "member:<id>", as events.created_by records it; null when not known. */
@@ -71,6 +76,7 @@ export type CircleSnapshot = {
   events: DatedEvent[];
   todos: DatedTodo[];
   updates: UpdateRow[];
+  posts: { id: string; authorMemberId: string | null; audience: "family" | "team"; createdAt: string }[];
 };
 
 export type Message = { title: string; body: string; url: string; tag: string };
@@ -278,6 +284,24 @@ export function planCircle(circle: CircleSnapshot, recipients: Recipient[], now:
         push("needs_someone", slots, message(slots), 6 * 60 * 60);
         if (out.length > before) out[out.length - 1].regroup = message;
       }
+    }
+
+    // Use the same audience check as journalPage. A null author is the caregiver.
+    if (recipient.feedSince && wants(recipient, circle.id, "feed")) {
+      const family = can(actor, "updates:read:family", subject);
+      const after = Math.max(turnedOn, ms(recipient.feedSince), now.getTime() - FEED_WINDOW_MS);
+      const slots = circle.posts
+        .filter((post) => {
+          const at = ms(post.createdAt);
+          return (
+            post.authorMemberId !== memberId &&
+            (post.audience === "team" || (family && post.audience === "family")) &&
+            at > after && at <= now.getTime() &&
+            !recipient.sentPosts?.has(post.id)
+          );
+        })
+        .map((post) => post.id);
+      push("feed", slots, { title: "Family feed", body: "Your circle has a new update. Tap to read it.", url: `${base}/updates` }, 6 * 60 * 60);
     }
 
     // Something changed that they have not seen: bundled, at most one a day.

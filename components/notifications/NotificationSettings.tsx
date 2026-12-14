@@ -86,6 +86,7 @@ export function NotificationSettings({
     setNote(null);
     const result = await saveSettingsAction({
       circleId,
+      feed: next.feed,
       changes: next.changes,
       appointments: next.appointments,
       reminders: next.reminders,

@@ -1,4 +1,4 @@
-// The database after migrations 0001-0027, as the Supabase CLI writes it. Regenerate with:
+// The database after migrations 0001-0028, as the Supabase CLI writes it. Regenerate with:
 // supabase gen types typescript --local > store/types.gen.ts
 export type Json =
   | string
@@ -982,6 +982,7 @@ export type Database = {
           changes: boolean
           circle_id: string
           enabled: boolean
+          feed_since: string | null
           id: string
           medicines: boolean
           member_id: string | null
@@ -998,6 +999,7 @@ export type Database = {
           changes?: boolean
           circle_id: string
           enabled?: boolean
+          feed_since?: string | null
           id?: string
           medicines?: boolean
           member_id?: string | null
@@ -1014,6 +1016,7 @@ export type Database = {
           changes?: boolean
           circle_id?: string
           enabled?: boolean
+          feed_since?: string | null
           id?: string
           medicines?: boolean
           member_id?: string | null
