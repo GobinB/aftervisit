@@ -37,7 +37,7 @@ export function CircleShell({
   return (
     <CircleNavProvider>
       <div className="flex min-h-dvh bg-paper-100">
-        <aside className="no-print sticky top-0 hidden h-dvh w-[220px] shrink-0 flex-col bg-sidebar text-sidebar-text lg:flex">
+        <aside className="no-print sticky top-0 hidden h-dvh w-[220px] shrink-0 flex-col overflow-y-auto bg-sidebar text-sidebar-text lg:flex">
           <Link
             href={homeHref}
             className="block border-b border-white/[0.07] px-[18px] pt-5 pb-4"

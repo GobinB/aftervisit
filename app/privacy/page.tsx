@@ -67,7 +67,7 @@ export default function PrivacyPage() {
   const provider = providerDisclosure();
   // OpenAI reads the photos, PDF or text of a visit summary itself; otherwise photos are read on the phone.
   const reads = provider.readsPages;
-  const effective = NOTIFICATIONS_EFFECTIVE;
+  const effective = "December 14, 2026";
   return (
     <PageShell>
       <main id="main" className="flex-1 overflow-x-clip">
@@ -160,6 +160,11 @@ export default function PrivacyPage() {
                       are right in the calendar link.
                     </li>
                     <li>
+                      <strong>Family feed.</strong> We store what you post, including notes, mood, symptoms, a photo if you add one,
+                      replies, who posted and when. A photo is resized and encrypted on your device. Our server holds its key in
+                      protected form and provides it to readers who have access to that post.
+                    </li>
+                    <li>
                       <strong>If you turn on notifications.</strong> For each phone or computer you turn them on for: the address its
                       browser gives for delivering them, two keys that lock each one so only that device can read it, and that device&apos;s
                       time zone, for quiet hours. Also which notifications you chose, your quiet hours, and a record of what was sent and
@@ -205,6 +210,7 @@ export default function PrivacyPage() {
 
                 <section id="read">
                   <h3>How your saved photos are protected</h3>
+                  <p>Family feed photos have their own keys and follow the audience of the post. The protections below describe saved visit summaries.</p>
                   <ul>
                     <li>
                       <strong>Locked on your phone first.</strong> When you keep the photos or PDF of a visit summary, your phone or computer
@@ -226,7 +232,7 @@ export default function PrivacyPage() {
                       above in writing, and why our code is open for anyone to check.
                     </li>
                     <li>
-                      <strong>Only you see them in the app.</strong> Saved photos are shown only to you, the caregiver, after you sign in. The
+                      <strong>Only you see saved visit photos.</strong> Sign in as the caregiver to open them. The
                       people you add cannot see them from their links.
                     </li>
                     <li>
@@ -267,6 +273,12 @@ export default function PrivacyPage() {
                       you hide them; and not updates or the list of people. From a visit&apos;s notes, family and case managers see all of it; home
                       aides and day programs see what to watch for and good to know, not the summary or the questions. You can hide visit
                       notes from any one person.
+                    </li>
+                    <li>
+                      The caregiver and family with feed access can post, reply and read past entries. The author can include case
+                      managers as readers. Photos and replies follow the post’s audience, including people added later. Authors can
+                      delete their own entries. The caregiver can remove any entry and download a text copy without photos.
+                      Deleting an entry cannot erase copies already downloaded.
                     </li>
                     <li>
                       Anyone who has a person&apos;s link can open it, because a link can be forwarded. Add a PIN for a second step. Every link
@@ -399,6 +411,7 @@ export default function PrivacyPage() {
                       A care circle is kept until you delete it. Nobody can open it after that, and 30 days later it is erased for good, with
                       everything in it, saved photos included.
                     </li>
+                    <li>Family updates, replies and attached photos stay until removed or the circle is erased.</li>
                     <li>Saved photos of a visit summary are kept until you delete them, or the circle.</li>
                     <li>Our database provider keeps backup copies for up to 7 days, so erased information leaves the backups within a week.</li>
                     <li>A shared visit summary (handoff) is deleted {TTL_DAYS} days after it is made, with any attached original.</li>
@@ -516,7 +529,11 @@ export default function PrivacyPage() {
                     the app. All Hands Care organizes what you and the clinician wrote; it does not give medical advice.
                   </p>
                   <p>
-                    <strong>Latest change, {NOTIFICATIONS_EFFECTIVE}:</strong> anyone in a circle can turn on notifications on their
+                    <strong>Latest change, {effective}.</strong> The family feed lets the caregiver and family share daily updates,
+                    mood, symptoms, photos and replies. Authors choose whether to include case managers.
+                  </p>
+                  <p>
+                    <strong>Before that, {NOTIFICATIONS_EFFECTIVE}:</strong> anyone in a circle can turn on notifications on their
                     phone or computer. They travel through Apple&apos;s, Google&apos;s, Mozilla&apos;s or Microsoft&apos;s delivery
                     service, locked so that service cannot read them, and show on the lock screen. They say only the person&apos;s name, a
                     time and how many things are due, never a medicine&apos;s name or what an appointment is for. We keep each device&apos;s

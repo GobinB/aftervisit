@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { cache } from "react";
 import type { Actor } from "@/lib/auth";
 import { can } from "@/lib/permissions";
-import { CONSENT_TEXT, CONSENT_TYPES, CONSENT_VERSION, CircleContentSchema, HELPER_ROLE_LABELS, type CircleContent, type CreateCircleInput, type HelperRole } from "@/lib/schema/circles";
+import { CIRCLE_LIMIT, CONSENT_TEXT, CONSENT_TYPES, CONSENT_VERSION, CircleContentSchema, HELPER_ROLE_LABELS, type CircleContent, type CreateCircleInput, type HelperRole } from "@/lib/schema/circles";
 import { clientFor, createCircleRecord, serviceClient } from "@/store/db";
 
 const generic = "That could not be saved. Try again.";
@@ -24,7 +24,8 @@ export async function createCircle(actor: Actor, input: CreateCircleInput): Prom
       })),
     });
     return { ok: true, circleId };
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "circle-limit") return { ok: false, error: `You can run up to ${CIRCLE_LIMIT} circles. You can still join other circles.` };
     return { ok: false, error: generic };
   }
 }

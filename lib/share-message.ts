@@ -139,10 +139,11 @@ export function assignedMessage({
  */
 export const SEE_PRESETS = [
   { key: "everything", label: "Everything", goodFor: null, hidden: [] as VisibilityArea[] },
-  { key: "calendar", label: "Calendar and reminders only", goodFor: "Good for neighbors, friends and aides.", hidden: ["medications", "summary", "handoff"] as VisibilityArea[] },
+  { key: "calendar", label: "Calendar and reminders only", goodFor: "Good for neighbors, friends and aides.", hidden: ["medications", "summary", "handoff", "updates"] as VisibilityArea[] },
 ] as const;
 
 export const AREA_DETAILS: Partial<Record<VisibilityArea, string>> = {
+  updates: "Posts, photos and replies, including past updates",
   calendar: "Appointments, and who is going",
   tasks: "Things to do, and taking one on",
   medications: "What is taken, and when",

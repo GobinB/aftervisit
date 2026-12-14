@@ -1,4 +1,4 @@
-// The database after migrations 0001-0026, as the Supabase CLI writes it. Regenerate with:
+// The database after migrations 0001-0027, as the Supabase CLI writes it. Regenerate with:
 // supabase gen types typescript --local > store/types.gen.ts
 export type Json =
   | string
@@ -582,6 +582,105 @@ export type Database = {
           token?: string
         }
         Relationships: []
+      }
+      journal_posts: {
+        Row: {
+          audience: string
+          author_member_id: string | null
+          body: string
+          circle_id: string
+          created_at: string
+          has_photo: boolean | null
+          id: string
+          mood: string | null
+          photo: string | null
+          photo_key: string | null
+          symptoms: string[]
+        }
+        Insert: {
+          audience: string
+          author_member_id?: string | null
+          body: string
+          circle_id: string
+          created_at?: string
+          has_photo?: boolean | null
+          id: string
+          mood?: string | null
+          photo?: string | null
+          photo_key?: string | null
+          symptoms?: string[]
+        }
+        Update: {
+          audience?: string
+          author_member_id?: string | null
+          body?: string
+          circle_id?: string
+          created_at?: string
+          has_photo?: boolean | null
+          id?: string
+          mood?: string | null
+          photo?: string | null
+          photo_key?: string | null
+          symptoms?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_posts_circle_id_author_member_id_fkey"
+            columns: ["circle_id", "author_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["circle_id", "id"]
+          },
+          {
+            foreignKeyName: "journal_posts_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      journal_replies: {
+        Row: {
+          author_member_id: string | null
+          body: string
+          circle_id: string
+          created_at: string
+          id: string
+          post_id: string
+        }
+        Insert: {
+          author_member_id?: string | null
+          body: string
+          circle_id: string
+          created_at?: string
+          id?: string
+          post_id: string
+        }
+        Update: {
+          author_member_id?: string | null
+          body?: string
+          circle_id?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_replies_circle_id_author_member_id_fkey"
+            columns: ["circle_id", "author_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["circle_id", "id"]
+          },
+          {
+            foreignKeyName: "journal_replies_circle_id_post_id_fkey"
+            columns: ["circle_id", "post_id"]
+            isOneToOne: false
+            referencedRelation: "journal_posts"
+            referencedColumns: ["circle_id", "id"]
+          },
+        ]
       }
       medication_changes: {
         Row: {

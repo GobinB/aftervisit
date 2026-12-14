@@ -48,6 +48,10 @@ export const CircleContentSchema = z.object({
 });
 export type CircleContent = z.infer<typeof CircleContentSchema>;
 
+// Keep in step with check_circle_capacity (0027). The caregiver counts as one member.
+export const CIRCLE_LIMIT = 10;
+export const MEMBER_LIMIT = 50;
+
 export const HELPER_ROLES = ["family", "care_manager", "home_aide", "day_program"] as const;
 export const HelperRoleSchema = z.enum(HELPER_ROLES);
 export type HelperRole = z.infer<typeof HelperRoleSchema>;
@@ -68,7 +72,7 @@ export const VISIBILITY_AREAS = ["updates", "medications", "tasks", "calendar", 
 export type VisibilityArea = (typeof VISIBILITY_AREAS)[number];
 
 export const AREA_LABELS: Record<VisibilityArea, string> = {
-  updates: "Updates",
+  updates: "Family feed",
   medications: "Medications",
   tasks: "Reminders",
   calendar: "Calendar",
@@ -78,7 +82,7 @@ export const AREA_LABELS: Record<VisibilityArea, string> = {
 };
 
 /** Areas a helper can see today. The picker lists only these. Add an area here in the PR that ships it. */
-export const READY_AREAS: readonly VisibilityArea[] = ["calendar", "tasks", "medications", "summary", "handoff"];
+export const READY_AREAS: readonly VisibilityArea[] = ["calendar", "tasks", "medications", "summary", "handoff", "updates"];
 
 export const HANDOFF_SECTION_KEYS = ["medications", "tasks", "watchFor", "questions", "summary", "otherNotes", "original"] as const;
 

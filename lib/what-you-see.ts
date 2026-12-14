@@ -18,6 +18,7 @@ export function whatTheySee(role: HelperRole, visibility: Visibility, who: "you"
   if (can(actor, "medications:read", { circleId })) seen.push("medications");
   if (can(actor, "summary:read", { circleId })) seen.push("the care summary");
   if (can(actor, "visits:read", { circleId })) seen.push("visit notes");
+  if (can(actor, "updates:read", { circleId })) seen.push(role === "care_manager" ? "updates shared with case managers" : "the family feed");
   return seen;
 }
 

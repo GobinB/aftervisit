@@ -24,6 +24,11 @@ export function PhonePreview({ className = "" }: { className?: string }) {
               <p className="font-display text-[19px] leading-none text-primary-900">Today</p>
               <p className="mt-1 text-[10px] text-ink-500">Margaret Lee · Thursday, October 8</p>
             </div>
+            <div className="rounded-lg border border-border-200 bg-white p-3">
+              <p className="font-display text-note text-primary-900">Family feed</p>
+              <p className="mt-1 text-badge text-ink-900"><strong>Rosa</strong> · We took a walk after lunch. Mom loved seeing the fall colors.</p>
+              <p className="mt-2 text-badge font-semibold text-primary-700">2 replies</p>
+            </div>
             <div className="origin-top-left overflow-hidden rounded-lg border border-border-200 bg-white text-[12px] [zoom:0.78]">
               <Agenda items={SAMPLE_CALENDAR.slice(0, 2)} circleId="sample" canEdit={false} empty="" fromToday={false} datesAsHeadings={false} />
             </div>
@@ -34,7 +39,7 @@ export function PhonePreview({ className = "" }: { className?: string }) {
         </div>
       </div>
       <figcaption className="sr-only">
-        A phone showing a fictional Today screen for Margaret Lee: a cardiology visit that needs someone to go, and two reminders with who has each one.
+        A phone showing a fictional Today screen for Margaret Lee: a family update, a cardiology visit that needs someone to go, and two reminders with who has each one.
       </figcaption>
     </figure>
   );

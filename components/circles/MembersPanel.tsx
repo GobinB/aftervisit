@@ -224,12 +224,12 @@ function WhatCanSee({ name, role, hidden, setHidden }: { name: string; role: Hel
       </div>
       {custom ? (
         <div className="mt-3 space-y-4 rounded-xl border border-border-200 bg-surface-50 p-3">
-          {READY_AREAS.map((area) => (
+          {READY_AREAS.filter(area => area !== "updates" || role === "family" || role === "care_manager").map((area) => (
             <Switch
               key={area}
               id={`see-${name}-${area}`}
               label={AREA_LABELS[area]}
-              helper={AREA_DETAILS[area]}
+              helper={area === "updates" && role === "care_manager" ? "Read posts shared with case managers and their replies" : AREA_DETAILS[area]}
               checked={!hidden.includes(area)}
               onChange={(on) => setHidden(on ? hidden.filter((item) => item !== area) : [...hidden, area])}
             />

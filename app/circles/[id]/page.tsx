@@ -3,6 +3,7 @@ import { todayIn } from "@/lib/time-zone";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { LatestUpdate } from "@/components/journal/LatestUpdate";
 import { GettingStarted } from "@/components/circles/GettingStarted";
 import { SaveToAccountCard } from "@/components/circles/SaveToAccount";
 import { Agenda } from "@/components/calendar/Agenda";
@@ -163,6 +164,9 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
     <>
       {header}
       {seeLine}
+      {can(actor, "updates:read", { circleId: id }) && (
+        <div className="mb-4"><LatestUpdate actor={actor} circleId={id} /></div>
+      )}
       {canManage && people ? (
         <>
           <TodayActions actions={buildTodayActions(id)} />

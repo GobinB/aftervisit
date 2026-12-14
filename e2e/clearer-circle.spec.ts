@@ -112,7 +112,7 @@ async function audit(page: Page, label: string) {
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }
 
-const EVERYTHING = "the calendar, reminders, medications, the care summary and visit notes";
+const EVERYTHING = "the calendar, reminders, medications, the care summary, visit notes and the family feed";
 const CALENDAR_ONLY = "the calendar and reminders";
 
 type Seeded = { lena: Person; ivy: Person; teodora: string; joy: string; sam: string; ana: string; pat: string };
@@ -131,7 +131,7 @@ test.describe("a circle that is easy to understand", () => {
     }
     const teodora = await circle(lena, "Teodora Ruiz");
     await rest(`/rest/v1/circle_caregivers?circle_id=eq.${teodora}`, { method: "PATCH", body: JSON.stringify({ phone: "555-010-0100" }) }, lena.session.access_token);
-    const calendarOnly = { visibility: { hidden: ["medications", "summary", "handoff"] } };
+    const calendarOnly = { visibility: { hidden: ["medications", "summary", "handoff", "updates"] } };
     const [joy, sam, ana, pat] = await Promise.all([
       member(teodora, "Joy Banda", "family"),
       member(teodora, "Sam Ortiz", "family", calendarOnly),
@@ -256,6 +256,96 @@ test.describe("a circle that is easy to understand", () => {
       await expect(seeLine(phone.page)).toContainText(`What you can see: ${EVERYTHING}.`, { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
     await Promise.all([caregiver.context.close(), phone.context.close()]);
+  });
+
+  test("family feed keeps the audience across Today, photos, replies and downloads", async ({ browser }) => {
+    const { lena, teodora, joy, ana } = seeded;
+    const managerToken = await member(teodora, "Robin", "care_manager");
+    const base = `/circles/${teodora}/updates`;
+    const owner = await fresh(browser);
+    const family = await fresh(browser);
+    const manager = await fresh(browser);
+    const aide = await fresh(browser);
+    await signIn(owner.context, lena);
+    const page = owner.page;
+    await page.goto(base);
+    await expect(page.getByText("No updates yet")).toBeVisible();
+    const note = page.getByLabel("How did today go?");
+    const post = page.getByRole("button", { name: "Post", exact: true });
+    await expect(post).toBeDisabled();
+    await note.fill("Family picnic on Saturday");
+    await page.getByRole("button", { name: "Mood" }).click();
+    await page.getByRole("button", { name: "Good", exact: true }).click();
+    await page.getByRole("button", { name: "Symptoms" }).click();
+    await page.getByRole("button", { name: "Fatigue" }).click();
+    await page.getByLabel("Choose photo").setInputFiles("public/icons/icon-192.png");
+    await expect(page.getByAltText("Photo to share")).toBeVisible();
+    await post.click();
+    const picnic = page.getByRole("article").filter({ hasText: "Family picnic" });
+    await expect(picnic).toContainText("Fatigue");
+    await expect(picnic).toContainText("Good");
+    await expect(note).toHaveValue("");
+    await note.fill("Rosa will take the afternoon shift");
+    await page.getByRole("combobox", { name: /Share with/ }).selectOption("team");
+    await post.click();
+    await expect(page.getByRole("article")).toHaveCount(2);
+    await audit(page, "Family feed");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    await family.page.goto(`/i/${joy}`);
+    await family.page.waitForURL(`**/circles/${teodora}`);
+    await family.page.getByRole("link", { name: /Family feed.*afternoon shift/ }).click();
+    const thread = family.page.getByRole("article").filter({ hasText: "Family picnic" });
+    await expect(thread.getByRole("button", { name: "Delete post" })).toHaveCount(0);
+    await thread.getByRole("button", { name: "View photo" }).click();
+    await expect(thread.getByAltText("Shared with this update")).toBeVisible();
+    await thread.getByRole("button", { name: "Reply" }).click();
+    await thread.getByLabel("Your reply").fill("I can bring lunch");
+    await thread.getByRole("button", { name: "Send reply" }).click();
+    await expect(thread).toContainText("I can bring lunch");
+    expect((await family.page.request.get(`${base}/export`)).status()).toBe(404);
+
+    await manager.page.goto(`/i/${managerToken}`);
+    await manager.page.waitForURL(`**/circles/${teodora}`);
+    await manager.page.goto(base);
+    await expect(manager.page.getByRole("article")).toHaveCount(1);
+    await expect(manager.page.getByRole("article")).toContainText("afternoon shift");
+    await expect(manager.page.getByText("Family picnic on Saturday")).toHaveCount(0);
+    await expect(manager.page.getByRole("textbox")).toHaveCount(0);
+    await aide.page.goto(`/i/${ana}`);
+    await aide.page.waitForURL(`**/circles/${teodora}`);
+    await expect(aide.page.getByText("Family feed")).toHaveCount(0);
+    await aide.page.goto(base);
+    await expect(aide.page.getByText("Family picnic on Saturday")).toHaveCount(0);
+
+    const download = await page.request.get(`${base}/export`);
+    expect(download.headers()["cache-control"]).toContain("no-store");
+    expect(await download.text()).toContain("I can bring lunch");
+    page.once("dialog", dialog => dialog.accept());
+    await picnic.getByRole("button", { name: "Delete post" }).click();
+    await expect(picnic).toHaveCount(0);
+
+    // A new family post remains private even after an earlier post included case managers.
+    await family.page.getByLabel("How did today go?").fill("The flowers are blooming");
+    await family.page.getByRole("button", { name: "Post", exact: true }).click();
+    await expect(family.page.getByRole("article").filter({ hasText: "The flowers are blooming" })).toBeVisible();
+    await manager.page.reload();
+    await expect(manager.page.getByRole("article")).toHaveCount(1);
+
+    // Equal timestamps on the page boundary must not skip or duplicate entries.
+    const time = "2025-05-09T12:00:00Z";
+    const entries = Array.from({ length: 13 }, (_, index) => ({
+      id: randomUUID(), circle_id: teodora, body: `Older entry ${index}`, audience: "family", created_at: time,
+    }));
+    await rest("/rest/v1/journal_posts", { method: "POST", body: JSON.stringify(entries) });
+    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await expect(page.getByRole("article")).toHaveCount(12);
+    const first = await page.getByRole("article").allTextContents();
+    await page.getByRole("link", { name: "Older updates" }).click();
+    await expect(page.getByRole("article")).toHaveCount(3);
+    const older = await page.getByRole("article").allTextContents();
+    expect(new Set([...first, ...older]).size).toBe(15);
+    await Promise.all([owner, family, manager, aide].map(view => view.context.close()));
   });
 });
 

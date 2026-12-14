@@ -7,7 +7,7 @@ const calendarOnly = [...SEE_PRESETS.find((preset) => preset.key === "calendar")
 
 describe("what a person in the circle can see", () => {
   test("family on Everything sees every ready part", () => {
-    expect(whatTheySee("family", {})).toEqual(["the calendar", "reminders", "medications", "the care summary", "visit notes"]);
+    expect(whatTheySee("family", {})).toEqual(["the calendar", "reminders", "medications", "the care summary", "visit notes", "the family feed"]);
   });
 
   test("Calendar and reminders only is just that", () => {
@@ -21,8 +21,8 @@ describe("what a person in the circle can see", () => {
   });
 
   test("hiding parts takes them off, and nothing left reads plainly", () => {
-    expect(whatTheySee("family", { hidden: ["calendar", "tasks"] })).toEqual(["medications", "the care summary", "visit notes"]);
-    expect(seenText(whatTheySee("family", { hidden: ["calendar", "tasks", "medications", "summary", "handoff"] }))).toBe("nothing yet");
+    expect(whatTheySee("family", { hidden: ["calendar", "tasks"] })).toEqual(["medications", "the care summary", "visit notes", "the family feed"]);
+    expect(seenText(whatTheySee("family", { hidden: ["calendar", "tasks", "medications", "summary", "handoff", "updates"] }))).toBe("nothing yet");
   });
 
   test("lists read as a sentence", () => {

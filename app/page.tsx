@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Check, ChevronDown, FileText, ListChecks, Lock, Pill, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronDown, FileText, ListChecks, Lock, MessagesSquare, HeartHandshake, Pill, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { PageShell } from "@/components/PageShell";
 import { HomeInstall } from "@/components/pwa/HomeInstall";
 import { StartSample } from "@/components/StartSample";
+import { CIRCLE_LIMIT, MEMBER_LIMIT } from "@/lib/schema/circles";
 import { faqPage, pageSeo } from "@/lib/seo";
 import { ASSEMBLY_CODE, CAREGIVING_FACTS, CAREGIVING_SOURCE, PROJECT_CREDIT } from "@/lib/site";
 
@@ -17,16 +18,18 @@ export const metadata: Metadata = pageSeo("/");
 const START_HREF = "/circles/new";
 
 const FEATURES = [
+  { icon: MessagesSquare, title: "Family feed", body: "Share a photo or a quick note. Family can reply right there." },
   { icon: CalendarDays, title: "Calendar", body: "Appointments, and who is taking them." },
   { icon: ListChecks, title: "Reminders", body: "Ask for help. Someone taps “I’ll do it.”" },
   { icon: Pill, title: "Medications", body: "Today’s list, with every change dated." },
+  { icon: HeartHandshake, title: "Care team", body: "Give relatives, case managers and aides their own view of the circle." },
   { icon: FileText, title: "Visit summaries", body: "Turn the after-visit summary into updates." },
 ];
 
 const STEPS = [
   { title: "Start a circle", body: "Sign in with Google and add the person you look after." },
   { title: "Add the people who help", body: "Family, aides and the day program each get their own link. No account needed; anyone can sign in to keep all their circles in one place." },
-  { title: "Keep it current", body: "After each visit, update it once. Everyone sees the same page." },
+  { title: "Keep it current", body: "Share a daily check-in or turn a visit summary into next steps." },
 ];
 
 const PROMISES = [
@@ -43,7 +46,7 @@ const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: `Nothing. All Hands Care is free, with no ads, and your information is never sold. ${PROJECT_CREDIT}`,
+    a: `Nothing. Run up to ${CIRCLE_LIMIT} care circles with ${MEMBER_LIMIT} people in each, including you. Joining other circles is free too. No paid upgrades, no ads, and your information is never sold. ${PROJECT_CREDIT}`,
   },
   {
     q: "What can a home aide or day program see?",
@@ -80,10 +83,10 @@ export default function HomePage() {
         <section className="bg-primary-900 text-white">
           <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-4 pt-12 pb-14 sm:px-6 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:pt-20 lg:pb-20">
             <div className="min-w-0">
-              <p className="text-[12px] font-semibold tracking-[0.14em] text-[#F6B7AA] uppercase">Free · Open source</p>
+              <p className="text-[12px] font-semibold tracking-[0.14em] text-[#F6B7AA] uppercase">Free for everyone · Open source</p>
               <h1 className="font-display mt-4 text-[2.4rem] leading-[1.08] sm:text-[3.4rem]">Everyone who helps, on one page.</h1>
               <p className="mt-5 max-w-[34rem] text-[1.1rem] leading-relaxed text-white/80">
-                One place for the calendar, reminders and medications of the person you look after. Family and aides each open their own link.
+                Share how today went, plan the next ride and keep medications and reminders together. Each person gets a private link to the parts you choose.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href={START_HREF} variant="light" className="min-h-13 px-6">
@@ -122,7 +125,7 @@ export default function HomePage() {
             <h2 id="features-title" className="font-display max-w-xl text-[1.9rem] leading-tight text-primary-900">
               The care, in one shared place.
             </h2>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="rounded-xl border border-border-200 bg-paper-100/50 p-5">
                   <span className="flex size-11 items-center justify-center rounded-full bg-sky-100 text-primary-700">

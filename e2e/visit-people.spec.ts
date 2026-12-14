@@ -212,7 +212,7 @@ test.describe("Update the circle: who helps, and texting them", () => {
     const [anna] = await rest(`/rest/v1/members?select=id,role,phone,visibility&circle_id=eq.${seeded.circleId}&name=eq.Anna%20Lee`);
     expect(anna).toMatchObject({ role: "family", phone: "555-010-0142" });
     // Added for the calendar and reminders, so that is what they see.
-    expect([...anna.visibility.hidden].sort()).toEqual(["handoff", "medications", "summary"]);
+    expect([...anna.visibility.hidden].sort()).toEqual(["handoff", "medications", "summary", "updates"]);
     expect(await rest(`/rest/v1/members?select=id&circle_id=eq.${seeded.circleId}&name=eq.Ben%20Typo`)).toHaveLength(0);
     const [event] = await rest(`/rest/v1/events?select=going_member_id,going_caregiver,needs_volunteer&circle_id=eq.${seeded.circleId}&title=eq.Cardiology%20follow-up`);
     expect(event).toMatchObject({ going_member_id: anna.id, going_caregiver: false, needs_volunteer: false });

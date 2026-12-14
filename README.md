@@ -2,6 +2,8 @@
 
 One shared care page for the person you look after, at [allhandscare.org](https://www.allhandscare.org). One caregiver runs each circle and signs in; everyone else who helps (family, a home aide, the day program) gets their own private link, with no account needed. Anyone in more than one circle can sign in with Google to keep them all in one place. It installs from the browser as a phone app.
 
+The family feed brings daily life into Today. Caregivers and family members can post a note, mood, symptoms or an encrypted photo, and reply to one another. Authors can include case managers. Caregivers can download a text journal. The app is free for up to 10 circles you run, with up to 50 people including you in each. Circles you join do not count toward the 10.
+
 The circle shares a calendar (appointments with time, place and who is going, once or repeating; family can add dates and say "I'll go" when someone is needed), a to-do list (give each to-do to someone, keep it, or ask for a volunteer; family can tap "I'll do it" from their link, and aides see only theirs) and the person's medication list (strength, how much, when, what it is for), and every add, change and stop is saved with its date; helpers whose role allows it see the same list. Medication name suggestions come from the National Library of Medicine's public RxNorm list, searched on our own server. The caregiver can add the circle's calendar to Google Calendar, Apple Calendar or Outlook through one private link: appointments, reminders with a due date and medicine times, each medicine repeating on the days and at the times the Calendar page shows. A switch leaves medicines out, and the page says how soon each calendar app shows a change.
 
 After a visit, the caregiver can start from the circle: upload the summary, check it, then choose which medication changes (add, change, stop) and next steps go into the circle as medications and to-dos, each marked as coming from the visit.
@@ -52,7 +54,7 @@ components/ui/           Button, Badge, Switch, Toast, PinInput
 services/                circles and members. Each call checks can() before store/
 store/                   the only folder that imports @supabase (plus auth routes and proxy.ts, which use @supabase/ssr)
 lib/                     actor, permissions, schema, parser
-supabase/migrations/     0001 through 0004. Seed data is fictional, in supabase/seed.sql
+supabase/migrations/     0001 through 0027. Seed data is fictional, in supabase/seed.sql
 tests/unit/              Vitest, including the permissions grid
 supabase/tests/          pgTAP row-level security
 e2e/                     Playwright tests (desktop Chrome, iPhone Safari, Android Chrome)
@@ -117,7 +119,7 @@ OpenAI can read the summary instead, with `EXTRACTION_PROVIDER=openai` and `OPEN
 ## Deploying to Vercel
 
 1. Import the GitHub repo in Vercel; the framework is detected automatically.
-2. Apply every Supabase migration (above) to the production database before deploying, including `0004_circles_members.sql`, `0005_create_circle.sql`, and `0006_circle_key_guard.sql`. Personal links, task tracking and feedback require `0002_invites_tracking.sql`; PIN checks require `0003_pin_lockout.sql` and fail without it. Circles require `0004`. Creating a circle requires `0005`. File keys require `0006`. Keeping saved photos requires `0015`, `0017` and `0018`. Sharing the same link again requires `0019`, and `CIRCLE_KEY_SECRET` set before the deploy (the production build stops without it). Set `HELPER_SESSION_SECRET` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` on the one shared project. Add `{origin}/callback` to the Google redirect allow-list.
+2. Apply every Supabase migration (above) to the production database before deploying, including `0004_circles_members.sql`, `0005_create_circle.sql`, and `0006_circle_key_guard.sql`. Personal links, task tracking and feedback require `0002_invites_tracking.sql`; PIN checks require `0003_pin_lockout.sql` and fail without it. Circles require `0004`. Creating a circle requires `0005`. File keys require `0006`. Keeping saved photos requires `0015`, `0017` and `0018`. Sharing the same link again requires `0019`, and `CIRCLE_KEY_SECRET` set before the deploy (the production build stops without it). Apply `0027_family_feed.sql` before releasing the family feed. It protects previously restricted links and checks capacity on creation and link reactivation. Keep the same `CIRCLE_KEY_SECRET` to preserve access to encrypted feed photos. Set `HELPER_SESSION_SECRET` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` on the one shared project. Add `{origin}/callback` to the Google redirect allow-list.
 3. Add the environment variables for Production and Preview.
 4. `vercel.json` schedules `/api/cron/purge` daily at 03:00 UTC and `/api/cron/notify` every 5 minutes (notifications, decision 0017). Notifications require `0026` and the two `VAPID_` keys.
 5. Enable Web Analytics. Turn on Deployment Protection for previews only.

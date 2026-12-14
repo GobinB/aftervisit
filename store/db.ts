@@ -81,6 +81,7 @@ export async function createCircleRecord(
     p_content: input.content,
     p_consents: input.consents,
   });
+  if (error?.code === "P0010") throw new Error("circle-limit");
   if (error || typeof data !== "string" || data === "") throw new Error("create_circle failed");
   return data;
 }

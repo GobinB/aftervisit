@@ -1,7 +1,7 @@
 "use client";
 
 import { Link2, Loader2, Send } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { currentMemberLinkAction, markToldAction, memberLinkAction, pendingUpdatesAction } from "@/app/actions/members";
 import { memberUrl } from "@/components/circles/member-link";
@@ -31,6 +31,8 @@ function names(people: readonly Pending[]): string {
  */
 export function ShareUpdates({ circleId, personName, pending: initial, skip }: { circleId: string; personName: string; pending?: Pending[]; skip?: readonly string[] }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState<Pending[] | null>(initial ?? null);
   const [share, setShare] = useState<{ link: ShareableLink; memberId: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -57,7 +59,9 @@ export function ShareUpdates({ circleId, personName, pending: initial, skip }: {
   }, [circleId, initial]);
 
   const list = (pending ?? []).filter((person) => !skip?.includes(person.memberId));
-  if (!list.length && !share) return null;
+  // A separate reminder about care records can crowd the feed and look like a way to forward a post.
+  if (pathname === `/circles/${circleId}/updates` || (!list.length && !share)) return null;
+  const large = list.length > 5;
   const areas = [...new Set(list.flatMap((person) => person.areas))];
 
   function told(memberIds: string[]) {
@@ -111,7 +115,7 @@ export function ShareUpdates({ circleId, personName, pending: initial, skip }: {
         Let people know what changed
       </h2>
       <p className="mt-0.5 text-note text-ink-900">
-        {names(list)} {list.length === 1 ? "has" : "have"} not seen the new {changedWords(areas)}.
+        {large ? `${list.length} people` : names(list)} {list.length === 1 ? "has" : "have"} not seen changes to {changedWords(areas)}.
       </p>
       {error ? (
         <p role="alert" className="mt-2 rounded-md bg-attn-bg px-3 py-2 text-hint text-attn-ink">
@@ -132,7 +136,13 @@ export function ShareUpdates({ circleId, personName, pending: initial, skip }: {
         </div>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {list.map((person) => (
+        {large && (
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+            className="inline-flex min-h-11 items-center rounded-lg bg-white px-3 text-note font-semibold text-primary-700 hover:underline">
+            {expanded ? "Hide people" : "Choose who to tell"}
+          </button>
+        )}
+        {(!large || expanded) && list.map((person) => (
           <button
             key={person.memberId}
             type="button"
