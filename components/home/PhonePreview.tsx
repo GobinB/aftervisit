@@ -57,7 +57,7 @@ export function PhonePreview() {
             <span className="font-semibold">{person.name}</span><span className="ml-auto text-right text-hint text-ink-500">{person.roleLabel}</span></p>)}
         </div>}
       </div>
-      <p className="mt-3 text-center text-hint text-ink-500">Try it freely. Nobody is contacted or notified.</p>
+      <p className="mt-3 text-center text-hint text-ink-500">All features are free. No paid plans.</p>
     </section>
   );
 }
