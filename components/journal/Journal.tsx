@@ -3,7 +3,9 @@
 import { RefreshCw, Camera, Check, Frown, HeartPulse, ImageIcon, LockKeyhole, Meh, MessageCircle, Send, Smile, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { useRef, useState, useTransition } from "react";
+import { useQuickAdd } from "@/components/circles/QuickAdd";
+import { Unread } from "./Unread";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { journalAction, journalPhotoAction } from "@/app/actions/journal";
 import { Avatar } from "@/components/ui/Avatar";
 import { LocalTime } from "@/components/ui/LocalTime";
@@ -61,7 +63,16 @@ export function RefreshFeed() {
   );
 }
 
-export function Composer({ circleId }: { circleId: string }) {
+export function Composer({ circleId, startOpen, compose }: { circleId: string; startOpen: boolean; compose: boolean }) {
+  const [expanded, setExpanded] = useState(startOpen || compose);
+  useQuickAdd("feed", "journal-body", setExpanded);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (compose) {
+      setExpanded(true);
+      requestAnimationFrame(() => input.current?.focus());
+    }
+  }, [compose]);
   const [body, setBody] = useState("");
   const [mood, setMood] = useState<Post["mood"]>(null);
   const [audience, setAudience] = useState<Post["audience"]>("family");
@@ -88,8 +99,15 @@ export function Composer({ circleId }: { circleId: string }) {
     }
   }
   return (
+    <div className={card}>
+      <button type="button" aria-expanded={expanded} aria-controls="share-update" onClick={() => setExpanded(!expanded)}
+        className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left font-semibold text-primary-700 hover:bg-sky-100">
+        <MessageCircle size={20} /> {expanded ? "Write an update" : "Share an update"}
+        <span className="ml-auto text-hint">{expanded ? "Collapse" : "＋"}</span>
+      </button>
     <form
-      className={card}
+      id="share-update"
+      hidden={!expanded}
       onChange={() => setPosted(false)}
       onSubmit={(event) => {
         event.preventDefault();
@@ -107,14 +125,15 @@ export function Composer({ circleId }: { circleId: string }) {
         });
       }}
     >
-      <fieldset disabled={busy} className="min-w-0 p-4 sm:p-5">
+      <fieldset disabled={busy} className="min-w-0 px-4 pb-4">
         <legend className="sr-only">Share an update</legend>
         <label htmlFor="journal-body" className="font-display text-name text-primary-900">
           How did today go?
         </label>
         <textarea
+          ref={input}
           id="journal-body"
-          rows={3}
+          rows={2}
           maxLength={2000}
           className={`${field} mt-3 block resize-y`}
           value={body}
@@ -227,8 +246,8 @@ export function Composer({ circleId }: { circleId: string }) {
             </button>
           </>
         )}
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-border-200 pt-3">
-          <label className="min-w-0 flex-1 basis-56 text-hint font-semibold text-ink-500">
+        <div className="sticky bottom-[calc(4.1rem+env(safe-area-inset-bottom))] z-10 mt-2 flex items-end gap-2 border-t border-border-200 bg-white py-2 lg:static">
+          <label className="min-w-0 flex-1 text-hint font-semibold text-ink-500">
             <span className="flex items-center gap-1.5">
               <LockKeyhole size={14} />
               Share with
@@ -259,6 +278,7 @@ export function Composer({ circleId }: { circleId: string }) {
         )}
       </fieldset>
     </form>
+    </div>
   );
 }
 
@@ -345,7 +365,7 @@ export function Thread({ circleId, post, canPost }: { circleId: string; post: Po
       <header className="flex items-center gap-3">
         <Avatar name={post.name.replace(/ \(you\)$/, "")} />
         <div>
-          <h3 className="font-semibold">{post.name}</h3>
+          <h3 className="font-semibold"><Unread ids={post.readKey ? [post.readKey] : []} mark />{post.name}</h3>
           <p className="text-hint text-ink-500">
             <LocalTime iso={post.createdAt} /> · {AUDIENCES[post.audience]}
           </p>
@@ -359,6 +379,7 @@ export function Thread({ circleId, post, canPost }: { circleId: string; post: Po
         <div className="border-t border-border-200 pt-2">
           <button type="button" className={control} aria-expanded={open} onClick={() => setOpen(!open)}>
             <MessageCircle size={18} />
+            {!open && <Unread ids={post.replies.flatMap(reply => reply.readKey ? [reply.readKey] : [])} />}
             {post.replies.length ? `${post.replies.length} ${post.replies.length === 1 ? "reply" : "replies"}` : "Reply"}
           </button>
           {open && (
@@ -366,7 +387,7 @@ export function Thread({ circleId, post, canPost }: { circleId: string; post: Po
               {post.replies.map((item) => (
                 <div key={item.id} className="rounded-xl bg-surface-50 px-3 pb-3">
                   <div className="flex min-h-11 items-center gap-2 text-hint">
-                    <strong>{item.name}</strong>
+                    <Unread ids={item.readKey ? [item.readKey] : []} mark /><strong>{item.name}</strong>
                     <LocalTime iso={item.createdAt} />
                     {item.removable && <Remove circleId={circleId} id={item.id} kind="reply" />}
                   </div>

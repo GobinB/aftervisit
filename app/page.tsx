@@ -79,20 +79,20 @@ export default function HomePage() {
     <PageShell>
       <JsonLd data={faqPage("/", FAQ)} />
       <main id="main" className="flex-1 overflow-x-clip">
-        {/* Hero: navy, with the app itself on a phone */}
-        <section className="bg-primary-900 text-white">
+        {/* A visitor can try the circle without an account. */}
+        <section className="bg-[linear-gradient(122deg,#132f54_0%,#1c4871_62%,#205963_100%)] text-white">
           <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-4 pt-12 pb-14 sm:px-6 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:pt-20 lg:pb-20">
             <div className="min-w-0">
               <p className="text-[12px] font-semibold tracking-[0.14em] text-[#F6B7AA] uppercase">Free for everyone · Open source</p>
               <h1 className="font-display mt-4 text-[2.4rem] leading-[1.08] sm:text-[3.4rem]">Everyone who helps, on one page.</h1>
               <p className="mt-5 max-w-[34rem] text-[1.1rem] leading-relaxed text-white/80">
-                Share how today went, plan the next ride and keep medications and reminders together. Each person gets a private link to the parts you choose.
+                Plan the next ride, share how today went and see who’s helping. Family, friends and care teams can join by private link. Every feature is free.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href={START_HREF} variant="light" className="min-h-13 px-6">
                   Start a care circle <ArrowRight size={18} aria-hidden="true" />
                 </ButtonLink>
-                <StartSample variant="navy" label="Try a sample visit" className="min-h-13 px-6" />
+                <a href="#sample-circle" className="inline-flex min-h-13 items-center justify-center rounded-xl border border-white/60 px-5 font-semibold text-white hover:bg-white/10">Try a sample circle</a>
               </div>
               <p className="mt-6 text-[15px] text-white/75">
                 With support from the{" "}
@@ -102,7 +102,7 @@ export default function HomePage() {
                 .
               </p>
             </div>
-            <PhonePreview className="lg:mr-0 lg:ml-auto" />
+            <PhonePreview />
           </div>
         </section>
 
@@ -133,6 +133,7 @@ export default function HomePage() {
                   </span>
                   <h3 className="mt-4 text-[1.05rem] font-semibold text-ink-900">{title}</h3>
                   <p className="mt-1 text-ink-500">{body}</p>
+                  {Icon === FileText && <StartSample label="Try a sample visit" className="mt-3" />}
                 </li>
               ))}
             </ul>

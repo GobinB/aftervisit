@@ -1,44 +1,22 @@
-import { Check } from "lucide-react";
+import { ArrowRight, Check, MessageCirclePlus, UserPlus } from "lucide-react";
 import Link from "next/link";
-import type { PersonView } from "@/lib/schema/circles";
 
-/** First steps for the owner, shown on Today until every step is done. */
-export function GettingStarted({ circleId, people }: { circleId: string; people: PersonView[] }) {
-  const helpers = people.filter((person) => person.kind === "member" && !person.revokedAt);
-  const steps = [
-    { title: "Start the circle", done: true, href: null },
-    { title: "Add the first person who helps", done: helpers.length > 0, href: `/circles/${circleId}/members` },
-    { title: "Someone opens their link", done: helpers.some((person) => person.lastSeenAt), href: `/circles/${circleId}/members` },
-  ];
-  if (steps.every((step) => step.done)) return null;
-  const next = steps.find((step) => !step.done);
+export function GettingStarted({ circleId, invited, posted }: { circleId: string; invited: boolean; posted: boolean }) {
+  if (invited && posted) return null;
+  const Icon = invited ? MessageCirclePlus : UserPlus;
   return (
-    <section aria-labelledby="start-title" className="rounded-lg border border-border-200 bg-white p-4">
-      <h2 id="start-title" className="font-display text-[19px] text-primary-900">
-        Getting started
-      </h2>
-      <ol className="mt-3 space-y-2.5 text-[14px]">
-        {steps.map((step, index) => (
-          <li key={step.title} className="flex items-center gap-3">
-            <span
-              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                step.done ? "bg-ok text-white" : "bg-white text-ink-500 ring-1 ring-border-200"
-              }`}
-            >
-              {step.done ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : index + 1}
-            </span>
-            <span className={step.done ? "text-ink-500 line-through decoration-ink-500/40" : "font-semibold text-ink-900"}>
-              {step.title}
-              <span className="sr-only">{step.done ? " (done)" : " (not done)"}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      {next?.href ? (
-        <Link href={next.href} className="mt-4 inline-flex h-9 items-center rounded-md bg-primary-700 px-3 text-[13px] font-semibold text-white hover:bg-primary-900">
-          {next === steps[1] ? "Add a person" : "See who has opened their link"}
-        </Link>
-      ) : null}
+    <section aria-labelledby="start-title" className="rounded-2xl bg-[#fae8de] p-5 text-primary-900">
+      <p className="mb-2 flex items-center gap-2 text-hint font-semibold text-attn-ink">
+        <Check size={17} /> Circle started · Step {posted || invited ? 3 : 2} of 3
+      </p>
+      <h2 id="start-title" className="font-display text-section">{invited ? "Share a first update" : "Who helps with care?"}</h2>
+      <p className="mt-2 text-note">{invited
+        ? "Give everyone a place to start. Share how today went or what would help tomorrow."
+        : "Invite someone you trust. You choose what they see, and they can open their link without an account."}</p>
+      <Link className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary-900 px-4 font-semibold text-white hover:bg-primary-700"
+        href={`/circles/${circleId}/${invited ? "updates?compose=1" : "members?add=1"}`}>
+        <Icon size={19} /> {invited ? "Share an update" : "Add a person"} <ArrowRight size={17} />
+      </Link>
     </section>
   );
 }

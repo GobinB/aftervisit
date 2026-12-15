@@ -21,13 +21,14 @@ export default async function UpdatesPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ time?: string; id?: string }>;
+  searchParams: Promise<{ time?: string; id?: string; compose?: string }>;
 }) {
   const { id } = await params;
   const base = `/circles/${id}/updates`;
   const actor = await getActor(id);
   if (!actor) redirect(`/login?next=${base}`);
-  const cursor = Cursor.safeParse(await searchParams).data;
+  const query = await searchParams;
+  const cursor = Cursor.safeParse(query).data;
   const page = await journalPage(actor, id, cursor);
   if (!page) notFound();
   const canPost = can(actor, "updates:post", { circleId: id });
@@ -36,7 +37,7 @@ export default async function UpdatesPage({
     <>
       <PageHead
         title="Family feed"
-        subtitle={canPost ? "Share everyday moments and catch up between visits." : "Updates the family has shared with case managers."}
+        subtitle={canPost ? undefined : "Updates the family has shared with case managers."}
         actions={
           cursor ? (
             <Link className={link} href={base}>
@@ -53,7 +54,7 @@ export default async function UpdatesPage({
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0 space-y-4">
-          {!cursor && canPost && !page.error && <Composer key={id} circleId={id} />}
+          {!cursor && canPost && !page.error && <Composer key={id} circleId={id} startOpen={!page.posts.length} compose={query.compose === "1"} />}
           <div className="flex flex-wrap items-center justify-between">
             <h2 className="text-name font-semibold text-primary-900">{cursor ? "Earlier updates" : "Latest updates"}</h2>
             {!cursor && <RefreshFeed />}

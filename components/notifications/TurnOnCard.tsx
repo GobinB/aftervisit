@@ -101,7 +101,10 @@ export function TurnOnCard({ circleId, publicKey, personName, settingsHref, help
           On iPhone and iPad, reminders come only from the app on your Home Screen. Add it, open it from the Home Screen,
           {helper ? " open your link in it once more," : " sign in,"} then tap Turn on reminders.
         </p>
-        {platform ? <InstallSteps platform={platform} signedIn={!helper} /> : null}
+        {platform && <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary-700">How to add to Home Screen</summary>
+          <InstallSteps platform={platform} signedIn={!helper} />
+        </details>}
         <button type="button" onClick={putOff} className="mt-3 min-h-11 text-[14px] font-semibold text-ink-500 hover:text-ink-900">
           Not now
         </button>

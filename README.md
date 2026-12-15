@@ -124,6 +124,12 @@ OpenAI can read the summary instead, with `EXTRACTION_PROVIDER=openai` and `OPEN
 4. `vercel.json` schedules `/api/cron/purge` daily at 03:00 UTC and `/api/cron/notify` every 5 minutes (notifications, decision 0017). Notifications require `0026` and the two `VAPID_` keys.
 5. Enable Web Analytics. Turn on Deployment Protection for previews only.
 
+## Measuring adoption
+
+An administrator can run the [read-only adoption report](scripts/adoption.sql) in the private Supabase SQL editor. Each row groups active, undeleted circles by their creation week in UTC. It counts invitations, links used to visit a circle and circles with posts. The report uses existing records and returns only totals. It adds no tracking identifiers or third-party events.
+
+Compare `circles_used_again` with `circles_at_least_one_day_old` to estimate continued use. An action, post or reply at least 24 hours after circle creation counts. A helper visit at least 24 hours after the invitation also counts, even if it was their first visit. This measure describes circle activity and cannot tell you how many individual people returned.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Please never attach real patient documents to issues.

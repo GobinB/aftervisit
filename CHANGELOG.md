@@ -4,6 +4,8 @@ Notable changes to All Hands Care (formerly AfterVisit). The newest entries are 
 
 ## Unreleased
 
+- Try a fictional circle on the homepage without signing in. Today puts upcoming care and requests for help first. A shorter setup guides people through inviting someone and sharing their first update. Add offers actions for each person's role. The phone layout keeps Feed within reach for readers, with reply counts and new activity marked on this device.
+
 - Family feed notifications. People can choose alerts for new posts from the feed. Alerts open the feed, respect quiet hours and leave personal details off the lock screen. Only other readers of each post are eligible. Migration 0028 keeps alerts off for existing subscribers until they opt in. New subscribers with feed access start with these alerts on.
 
 - Family feed. Caregivers and family can share notes, mood, symptoms, an encrypted photo and replies. Authors can include case managers as readers. Today shows the latest visible post, and caregivers can download a text journal. Free for up to 10 circles you run and 50 people per circle including you. Migration 0027 preserves existing restricted links and enforces capacity when adding or restoring people.

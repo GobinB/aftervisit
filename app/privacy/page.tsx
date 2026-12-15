@@ -391,7 +391,8 @@ export default function PrivacyPage() {
                       A notification never names a medicine, a dose, or what a reminder or appointment is for. It shows on
                       your lock screen, where anyone holding your phone can read it.
                     </li>
-                    <li>Vercel Web Analytics counts page visits without cookies.</li>
+                    <li>Vercel Web Analytics counts page visits without cookies. We also count circles started, invitations opened
+                      and circles used again from records we already keep. The report contains totals only. We do not send those records to Vercel Analytics.</li>
                     <li>These companies handle information only to provide their service to us. We do not sell or share it with anyone else.</li>
                     <li>All Hands Care links to a few other sites. What happens there follows their privacy terms, not this policy.</li>
                   </ul>
@@ -435,7 +436,8 @@ export default function PrivacyPage() {
                     that a person tapped Got it on the welcome (it holds only which link, so the welcome is not shown again on that
                     device), to remember which circle you opened last, and for a few minutes while Google sign-in finishes. None are used for ads or tracking,
                     and page visits are counted without cookies. Your browser also remembers, on that device only, whether you turned
-                    notifications on there or tapped Not now.
+                    notifications on there or tapped Not now. To mark new updates, the browser remembers up to 500 short codes for posts
+                    and replies you have seen. These codes stay on the device and contain no names or message text.
                   </p>
                 </section>
 

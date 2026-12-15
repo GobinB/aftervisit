@@ -1,5 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Actor } from "@/lib/auth";
 import { wrapPhotoKey } from "@/services/circle-keys";
 import { can } from "@/lib/permissions";
@@ -27,6 +27,7 @@ function toEntry(actor: Actor, circleId: string, row: EntryRow): Reply {
   const name = owner ? "Caregiver" : can(actor, "members:read", { circleId }) ? row.members?.name || "Family" : "Family";
   return {
     id: row.id,
+    readKey: mine ? undefined : createHash("sha256").update([circleId, author(actor) ?? actor.userId, row.id].join(":")).digest("hex").slice(0, 32),
     name: mine ? `${name} (you)` : name,
     body: row.body,
     createdAt: row.created_at,

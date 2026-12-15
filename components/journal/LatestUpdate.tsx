@@ -1,47 +1,26 @@
 import { ArrowRight, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { LocalTime } from "@/components/ui/LocalTime";
-import type { Actor } from "@/lib/auth";
-import { can } from "@/lib/permissions";
-import { journalPage } from "@/services/journal";
+import { Unread } from "@/components/journal/Unread";
+import type { Post } from "@/lib/schema/journal";
 
-export async function LatestUpdate({ actor, circleId }: { actor: Actor; circleId: string }) {
-  const page = await journalPage(actor, circleId, undefined, 1);
-  if (!page) return null;
-  const post = page.posts[0];
+export function LatestUpdate({ circleId, post, canPost, error }: { circleId: string; post?: Post; canPost: boolean; error: boolean }) {
   const preview = post && [post.mood, ...post.symptoms, post.body, post.hasPhoto && "Photo"].filter(Boolean).join(" · ");
+  const replies = post?.replies.length ?? 0;
   return (
-    <Link
-      href={`/circles/${circleId}/updates`}
-      className="no-print group flex min-w-0 items-center gap-3 rounded-2xl border border-border-200 bg-white p-4 shadow-sm hover:border-primary-700"
-    >
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-attn-bg text-attn-ink">
-        <MessagesSquare size={22} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-          <h2 className="font-display text-name text-primary-900">Family feed</h2>
-          {post && (
-            <span className="text-hint text-ink-500">
-              <LocalTime iso={post.createdAt} />
-            </span>
-          )}
-        </div>
-        <p className="mt-0.5 line-clamp-2 text-note text-ink-500 [overflow-wrap:anywhere]">
-          {post ? (
-            <>
-              <strong className="text-ink-900">{post.name}</strong> · {preview}
-            </>
-          ) : page.error ? (
-            "Open to retry loading updates."
-          ) : can(actor, "updates:post", { circleId }) ? (
-            "Share a note, mood, symptoms or a photo."
-          ) : (
-            "Read updates shared with case managers."
-          )}
-        </p>
+    <Link href={`/circles/${circleId}/updates`} className="group block rounded-2xl bg-[#e5eef8] p-4 transition hover:bg-[#dae8f7] sm:p-5">
+      <div className="flex items-center gap-2 text-primary-900">
+        <MessagesSquare size={21} />
+        <h2 className="flex-1 text-name font-semibold">Family feed</h2>
+        {post && <Unread ids={[post, ...post.replies].flatMap(row => row.readKey ? [row.readKey] : [])} />}
+        <ArrowRight size={20} />
       </div>
-      <ArrowRight size={20} className="shrink-0 text-primary-700" />
+      <p className="mt-2 line-clamp-2 text-label text-ink-900 [overflow-wrap:anywhere]">
+        {post ? <><strong>{post.name}</strong> · {preview}</> : error ? "Open to retry loading updates." : canPost ? "Share a note, mood, symptoms or a photo." : "Read updates shared with case managers."}
+      </p>
+      {post && <p className="mt-2 text-hint text-primary-900">
+        <LocalTime iso={post.createdAt} /> · {replies ? `${replies} ${replies === 1 ? "reply" : "replies"}` : canPost ? "Reply" : "View update"}
+      </p>}
     </Link>
   );
 }

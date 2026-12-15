@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { InstallButton } from "./pwa/InstallButton";
 import { SiteMenu } from "./SiteMenu";
-import { StartSample } from "./StartSample";
+
 
 export const SOURCE_URL = "https://github.com/GobinB/aftervisit";
 
@@ -26,7 +26,9 @@ export function AppBar({ minimal = false }: { minimal?: boolean }) {
             <Link href="/about" className="hidden rounded-lg px-3 py-2 font-medium text-ink-900/80 hover:text-primary-900 lg:inline-block">
               About
             </Link>
-            <StartSample label="Try a sample visit" variant="secondary" className="max-lg:hidden" />
+            <Link href="/#sample-circle" className="hidden min-h-11 items-center rounded-full border border-primary-700 px-4 font-semibold text-primary-700 hover:bg-sky-100 lg:inline-flex">
+              Try a sample circle
+            </Link>
             <SiteMenu />
             <Link
               href="/circles"

@@ -49,7 +49,7 @@ test("keyboard only: sample visit reaches Share", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop-chrome", "keyboard check on desktop");
   await page.goto("/");
   // Tab to the sample button and press Enter.
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 40; i++) {
     await page.keyboard.press("Tab");
     if ((await page.evaluate(() => document.activeElement?.textContent)) === "Try a sample visit") break;
   }

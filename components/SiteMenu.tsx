@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { StartSample } from "@/components/StartSample";
 
 const MENU_LINKS = [
+  { href: "/#sample-circle", label: "Try a sample circle" },
   { href: "/#how", label: "How it works" },
   { href: "/about", label: "About" },
   { href: "/care-teams", label: "For care teams" },
@@ -62,9 +62,6 @@ export function SiteMenu() {
               {label}
             </Link>
           ))}
-          <div className="px-1 pt-1" onClick={() => setOpen(false)}>
-            <StartSample label="Try a sample visit" variant="secondary" className="w-full" />
-          </div>
         </div>
       ) : null}
     </div>

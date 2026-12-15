@@ -27,7 +27,7 @@ export const Removal = PostRef.extend({ kind: z.enum(["post", "reply"]) });
 export const Change = z.union([PostInput, ReplyInput, Removal]);
 export type Change = z.infer<typeof Change>;
 
-export type Reply = { id: string; name: string; createdAt: string; body: string; removable: boolean };
+export type Reply = { readKey?: string; id: string; name: string; createdAt: string; body: string; removable: boolean };
 export type Post = Reply &
   Pick<z.infer<typeof PostInput>, "audience" | "mood" | "symptoms"> & {
     hasPhoto: boolean;

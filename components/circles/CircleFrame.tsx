@@ -10,12 +10,12 @@ export type CircleTab = "overview" | "updates" | "calendar" | "todos" | "medicat
 export function circleTabs(actor: Actor, circleId: string): { key: CircleTab; label: string; href: string }[] {
   const base = `/circles/${circleId}`;
   const tabs: { key: CircleTab; label: string; href: string }[] = [{ key: "overview", label: "Today", href: base }];
+  if (can(actor, "updates:read", { circleId })) tabs.push({ key: "updates", label: "Family feed", href: `${base}/updates` });
   if (can(actor, "calendar:read", { circleId })) tabs.push({ key: "calendar", label: "Calendar", href: `${base}/calendar` });
   if (can(actor, "tasks:read", { circleId }) || (actor.kind === "helper" && can(actor, "tasks:read:own", { circleId, assigneeId: actor.memberId }))) {
     tabs.push({ key: "todos", label: "Reminders", href: `${base}/todos` });
   }
   if (can(actor, "medications:read", { circleId })) tabs.push({ key: "medications", label: "Medications", href: `${base}/medications` });
-  if (can(actor, "updates:read", { circleId })) tabs.push({ key: "updates", label: "Family feed", href: `${base}/updates` });
   if (can(actor, "summary:read", { circleId })) tabs.push({ key: "summary", label: "Care summary", href: `${base}/summary` });
   if (can(actor, "emergency:read", { circleId })) tabs.push({ key: "emergency", label: "Emergency", href: `${base}/emergency` });
   if (can(actor, "members:manage", { circleId }) || can(actor, "members:read", { circleId }) || can(actor, "members:read:caregivers", { circleId })) {

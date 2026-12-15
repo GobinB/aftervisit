@@ -226,6 +226,14 @@ test.describe("a circle that is easy to understand", () => {
     await signIn(caregiver.context, lena);
     await caregiver.page.goto(`/circles/${teodora}/members`);
 
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await caregiver.page.getByRole("button", { name: "Add to circle" }).click();
+      await caregiver.page.getByRole("dialog").getByRole("link", { name: "Add a person" }).click();
+      await expect(caregiver.page.getByLabel("Their name")).toBeVisible();
+      await expect(caregiver.page.getByLabel("4-digit PIN", { exact: false })).toBeHidden();
+      await caregiver.page.getByRole("button", { name: "Cancel", exact: true }).click();
+    }
+
     // A home aide on "Everything" still sees only their own reminders, and the picker says so.
     await caregiver.page.getByRole("button", { name: /Ana Silva/ }).click();
     await caregiver.page.getByText("More: what Ana sees, role, when the link ends").click();
@@ -270,10 +278,24 @@ test.describe("a circle that is easy to understand", () => {
     const page = owner.page;
     await page.goto(base);
     await expect(page.getByText("No updates yet")).toBeVisible();
+    await page.getByRole("button", { name: "Add to circle" }).click();
+    await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(6);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     const note = page.getByLabel("How did today go?");
     const post = page.getByRole("button", { name: "Post", exact: true });
     await expect(post).toBeDisabled();
     await note.fill("Family picnic on Saturday");
+    await page.getByRole("button", { name: /Write an update/ }).click();
+    await expect(note).toBeHidden();
+    await page.getByRole("button", { name: "Add to circle" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "Share an update" }).click();
+    await expect(note).toBeFocused();
+    await expect(note).toHaveValue("Family picnic on Saturday");
+    // An enabled button must be tappable without the fixed phone navigation intercepting it.
+    await expect.poll(() => post.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
     await page.getByRole("button", { name: "Mood" }).click();
     await page.getByRole("button", { name: "Good", exact: true }).click();
     await page.getByRole("button", { name: "Symptoms" }).click();
@@ -294,7 +316,9 @@ test.describe("a circle that is easy to understand", () => {
 
     await family.page.goto(`/i/${joy}`);
     await family.page.waitForURL(`**/circles/${teodora}`);
-    await family.page.getByRole("link", { name: /Family feed.*afternoon shift/ }).click();
+    const latest = family.page.getByRole("link", { name: /Family feed.*afternoon shift/ });
+    await expect(latest).toContainText("New");
+    await latest.click();
     const thread = family.page.getByRole("article").filter({ hasText: "Family picnic" });
     await expect(thread.getByRole("button", { name: "Delete post" })).toHaveCount(0);
     await thread.getByRole("button", { name: "View photo" }).click();
@@ -315,6 +339,7 @@ test.describe("a circle that is easy to understand", () => {
     await aide.page.goto(`/i/${ana}`);
     await aide.page.waitForURL(`**/circles/${teodora}`);
     await expect(aide.page.getByText("Family feed")).toHaveCount(0);
+    await expect(aide.page.getByRole("button", { name: "Add to circle" })).toHaveCount(0);
     await aide.page.goto(base);
     await expect(aide.page.getByText("Family picnic on Saturday")).toHaveCount(0);
 
@@ -326,6 +351,7 @@ test.describe("a circle that is easy to understand", () => {
     await expect(picnic).toHaveCount(0);
 
     // A new family post remains private even after an earlier post included case managers.
+    await family.page.getByRole("button", { name: "Share an update" }).click();
     await family.page.getByLabel("How did today go?").fill("The flowers are blooming");
     await family.page.getByRole("button", { name: "Post", exact: true }).click();
     await expect(family.page.getByRole("article").filter({ hasText: "The flowers are blooming" })).toBeVisible();
@@ -359,4 +385,24 @@ test("the home page and the guide show how a circle works", async ({ page }) => 
     await expect(model).toContainText("Runs the circle");
     await expect(model.getByText("Own link", { exact: true })).toHaveCount(3);
   }
+});
+
+test("a visitor can try the circle, offer a ride and reply without an account or any saves", async ({ page }) => {
+  const writes: string[] = [];
+  page.on("request", req => {
+    if (req.method() !== "GET" && new URL(req.url()).pathname.startsWith("/api/")) writes.push(req.url());
+  });
+  await page.goto("/");
+  const demo = page.locator("#sample-circle");
+  await demo.getByRole("button", { name: "I’ll go" }).click();
+  await expect(demo).toContainText("You’re going");
+  await demo.getByRole("button", { name: "Feed" }).click();
+  await expect(demo).toContainText("taking Margaret");
+  await demo.getByRole("button", { name: /Reply “I’ll/ }).click();
+  await expect(demo).toContainText("Undo reply");
+  await demo.getByRole("button", { name: "People" }).click();
+  await expect(demo).toContainText("Case manager");
+  await demo.getByRole("button", { name: "Reset" }).click();
+  await expect(demo.getByRole("button", { name: "I’ll go" })).toBeVisible();
+  expect(writes).toEqual([]);
 });

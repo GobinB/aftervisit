@@ -59,7 +59,7 @@ export function CircleTop({
 }) {
   const who = runner?.name || "The caregiver";
   return (
-    <div className="no-print mb-5 border-b border-border-200 pb-4" data-circle-top>
+    <div className="no-print mb-4" data-circle-top>
       <CircleName personName={personName} circles={circles} />
       {welcome ? (
         <WelcomeCard welcome={welcome} runner={runner} />
