@@ -6,10 +6,11 @@
  * Notifications: each push is shown at once (a push that shows nothing makes iPhone take the
  * permission away). The text arrives encrypted in the push itself and is never stored here.
  */
-const VERSION = "v4";
+const VERSION = "v5";
 const STATIC_CACHE = `ahc-static-${VERSION}`;
-const OFFLINE_URL = "/offline";
-const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icon.svg"];
+// A self-contained document avoids hydrating an unrelated route when the network is down.
+const OFFLINE_URL = "/offline.html";
+const PRECACHE = [OFFLINE_URL, "/brand/symbol.svg", "/icons/icon-192.png", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

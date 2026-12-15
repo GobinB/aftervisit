@@ -308,7 +308,20 @@ test.describe("a circle that is easy to understand", () => {
     await expect(picnic).toContainText("Good");
     await expect(note).toHaveValue("");
     await note.fill("Rosa will take the afternoon shift");
-    await page.getByRole("combobox", { name: /Share with/ }).selectOption("team");
+    const audience = page.getByRole("combobox", { name: /Share with/ });
+    await audience.selectOption("team");
+    const viewport = page.viewportSize()!;
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 640 });
+      const selection = page.locator("label").filter({ has: audience }).getByText("Caregiver, family and case managers", { exact: true }).filter({ visible: true });
+      await expect(selection).toBeVisible();
+      expect(await selection.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+      const box = await selection.boundingBox();
+      const submit = await post.boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      expect(box!.x + box!.width <= submit!.x || box!.y + box!.height <= submit!.y).toBe(true);
+    }
+    await page.setViewportSize(viewport);
     await post.click();
     await expect(page.getByRole("article")).toHaveCount(2);
     await audit(page, "Family feed");

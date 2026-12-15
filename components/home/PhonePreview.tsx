@@ -17,21 +17,21 @@ export function PhonePreview() {
 
   return (
     <section id="sample-circle" aria-labelledby="sample-heading" tabIndex={-1}
-      className="mx-auto w-full max-w-[28rem] scroll-mt-20 rounded-[1.75rem] bg-[#f8f6f0] p-4 text-ink-900 shadow-[0_24px_65px_-20px_#05152f88] sm:p-6">
-      <div className="flex items-center justify-between gap-2">
+      className="@container mx-auto w-full max-w-[28rem] scroll-mt-18 rounded-[1.75rem] bg-[#f8f6f0] p-4 text-ink-900 shadow-[0_24px_65px_-20px_#05152f88] sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-hint font-semibold text-attn-ink"><Heart fill="currentColor" size={16} /> Sample circle</p>
         <button className="inline-flex min-h-11 items-center gap-1.5 px-2 text-hint font-semibold text-primary-700" onClick={() => {
           setGoing(false); setDone(false); setReplied(false); setSection("Today");
         }}><RotateCcw size={15} /> Reset</button>
       </div>
       <h2 id="sample-heading" className="font-display text-[1.8rem] leading-tight text-primary-900">{SAMPLE_CIRCLE.person_name}</h2>
-      <div role="group" aria-label="Explore the sample circle" className="my-4 flex rounded-xl bg-[#e9e5dc] p-1">
+      <div role="group" aria-label="Explore the sample circle" className="my-3 flex flex-col rounded-xl @min-[13rem]:flex-row bg-[#e9e5dc] p-1">
         {sections.map(label => (
           <button key={label} onClick={() => setSection(label)} aria-pressed={section === label}
             className="min-h-11 flex-1 rounded-lg text-note font-semibold text-primary-900 aria-pressed:bg-white aria-pressed:shadow-sm">{label}</button>
         ))}
       </div>
-      <div className="min-h-[17rem] space-y-3" aria-live="polite">
+      <div className="space-y-3 sm:min-h-[17rem]" aria-live="polite">
         {section === "Today" && <>
           <div className="rounded-2xl bg-white p-4 shadow-sm">
             <p className="flex items-center gap-2 text-hint font-semibold text-primary-700"><CalendarDays size={18} /> Today at 2 PM</p>
@@ -39,7 +39,7 @@ export function PhonePreview() {
             <p className="mb-3 text-note text-ink-500">{going ? "You’re going. The circle can see you’ve got it." : "Margaret needs someone to go with her."}</p>
             <button className={action} onClick={() => setGoing(!going)}>{going ? <><Check size={17} /> Undo</> : <><Hand size={17} /> I’ll go</>}</button>
           </div>
-          <button aria-pressed={done} onClick={() => setDone(!done)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl bg-white p-4 text-left font-semibold shadow-sm">
+          <button aria-pressed={done} onClick={() => setDone(!done)} className="flex min-h-16 w-full flex-wrap items-center gap-2 rounded-2xl bg-white p-4 text-left font-semibold shadow-sm">
             <ListChecks className="shrink-0 text-primary-700" /><span className={done ? "line-through" : ""}>Bring lunch</span>
             <span className="ml-auto text-hint text-primary-700">{done ? "Undo" : "Mark done"}</span>
           </button>
@@ -53,7 +53,7 @@ export function PhonePreview() {
         </div>}
         {section === "People" && <div className="rounded-2xl bg-white p-4 shadow-sm">
           <h3 className="mb-2 flex items-center gap-2 font-semibold text-primary-900"><Users size={17} /> Margaret’s care team</h3>
-          {SAMPLE_PEOPLE.map(person => <p key={person.id} className="flex items-center gap-2 py-2 text-note"><Avatar name={person.name} />
+          {SAMPLE_PEOPLE.map(person => <p key={person.id} className="flex flex-wrap items-center gap-2 py-2 text-note"><Avatar name={person.name} />
             <span className="font-semibold">{person.name}</span><span className="ml-auto text-right text-hint text-ink-500">{person.roleLabel}</span></p>)}
         </div>}
       </div>

@@ -43,12 +43,12 @@ export function HowACircleWorks({ title = "How a circle works" }: { title?: stri
       </div>
 
       {/* On wider screens a bar joins the helpers to the caregiver above. */}
-      <div className="relative grid gap-3 sm:grid-cols-3 sm:pt-5">
+      <div className="relative grid grid-cols-1 gap-3 sm:grid-cols-3 sm:pt-5">
         <span className="absolute top-0 right-1/6 left-1/6 hidden h-px bg-border-200 sm:block" aria-hidden="true" />
         {HELPERS.map((helper) => (
           <div key={helper.who} className={`${NODE} relative text-left`}>
             <span className="absolute -top-5 left-1/2 hidden h-5 w-px bg-border-200 sm:block" aria-hidden="true" />
-            <span className="flex items-center justify-between gap-2">
+            <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="block text-label font-semibold text-ink-900">{helper.who}</span>
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-badge font-semibold text-primary-700">
                 <Link2 className="size-3.5" aria-hidden="true" /> Own link
@@ -62,8 +62,7 @@ export function HowACircleWorks({ title = "How a circle works" }: { title?: stri
       </div>
 
       <figcaption className="mt-4 text-note text-ink-500">
-        One person, one caregiver who runs the circle, and everyone who helps. Each helper opens their own link and sees only what the caregiver chose
-        for them. The caregiver can change that at any time, and it works on the same link.
+        You can change what each helper sees at any time. Their link stays the same.
       </figcaption>
     </figure>
   );

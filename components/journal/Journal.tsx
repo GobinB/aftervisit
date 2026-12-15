@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, Camera, Check, Frown, HeartPulse, ImageIcon, LockKeyhole, Meh, MessageCircle, Send, Smile, Trash2, X } from "lucide-react";
+import { ChevronDown, RefreshCw, Camera, Check, Frown, HeartPulse, ImageIcon, LockKeyhole, Meh, MessageCircle, Send, Smile, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useQuickAdd } from "@/components/circles/QuickAdd";
@@ -125,7 +125,7 @@ export function Composer({ circleId, startOpen, compose }: { circleId: string; s
         });
       }}
     >
-      <fieldset disabled={busy} className="min-w-0 px-4 pb-4">
+      <fieldset disabled={busy} className="@container min-w-0 px-4 pb-4">
         <legend className="sr-only">Share an update</legend>
         <label htmlFor="journal-body" className="font-display text-name text-primary-900">
           How did today go?
@@ -140,7 +140,7 @@ export function Composer({ circleId, startOpen, compose }: { circleId: string; s
           onChange={(e) => setBody(e.target.value)}
           placeholder="Share a small win, a change, or something the next person should know…"
         />
-        <div className="mt-2 flex flex-wrap gap-1">
+        <div className="mt-2 flex flex-wrap gap-1 @max-[21rem]:[&>button]:gap-1 @max-[21rem]:[&>button]:px-1.5">
           {(["Mood", "Symptoms"] as const).map((label) => (
             <button
               type="button"
@@ -246,22 +246,27 @@ export function Composer({ circleId, startOpen, compose }: { circleId: string; s
             </button>
           </>
         )}
-        <div className="sticky bottom-[calc(4.1rem+env(safe-area-inset-bottom))] z-10 mt-2 flex items-end gap-2 border-t border-border-200 bg-white py-2 lg:static">
+        <div className="mt-2 flex flex-col gap-2 border-t border-border-200 bg-white py-2 @min-[17rem]:flex-row @min-[17rem]:items-end">
           <label className="min-w-0 flex-1 text-hint font-semibold text-ink-500">
             <span className="flex items-center gap-1.5">
               <LockKeyhole size={14} />
               Share with
             </span>
-            <select
-              className="mt-1 min-h-11 w-full max-w-sm rounded-lg border border-border-200 bg-white px-2 text-label text-primary-900"
-              value={audience}
-              onChange={(e) => setAudience(e.target.value as Post["audience"])}
-            >
-              <option value="family">{AUDIENCES.family}</option>
-              <option value="team">Include case managers</option>
-            </select>
+            {/* The system picker handles input. A wrapping label keeps the entire selection visible. */}
+            <span className="relative mt-1 flex min-h-12 scroll-my-[calc(6rem+env(safe-area-inset-bottom))] items-center gap-2 rounded-xl border border-border-200 px-3 py-2 text-label text-primary-900 focus-within:ring-2 focus-within:ring-primary-700">
+              <span aria-hidden="true">{AUDIENCES[audience]}</span>
+              <ChevronDown size={18} className="ml-auto shrink-0" aria-hidden="true" />
+              <select
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                value={audience}
+                onChange={(e) => setAudience(e.target.value as Post["audience"])}
+              >
+                <option value="family">{AUDIENCES.family}</option>
+                <option value="team">{AUDIENCES.team}</option>
+              </select>
+            </span>
           </label>
-          <button type="submit" disabled={!ready || busy || processing} className={primary}>
+          <button type="submit" disabled={!ready || busy || processing} className={`${primary} min-h-12 scroll-mb-[calc(5rem+env(safe-area-inset-bottom))]`}>
             <Send size={17} />
             {busy ? "Posting…" : "Post"}
           </button>

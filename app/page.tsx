@@ -78,23 +78,23 @@ export default function HomePage() {
   return (
     <PageShell>
       <JsonLd data={faqPage("/", FAQ)} />
-      <main id="main" className="flex-1 overflow-x-clip">
+      <main id="main" className="flex-1 wrap-anywhere">
         {/* A visitor can try the circle without an account. */}
         <section className="bg-[linear-gradient(122deg,#132f54_0%,#1c4871_62%,#205963_100%)] text-white">
-          <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-4 pt-12 pb-14 sm:px-6 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:pt-20 lg:pb-20">
+          <div className="mx-auto grid max-w-[1120px] grid-cols-1 items-center gap-6 px-4 pt-7 pb-8 sm:gap-10 sm:px-6 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:pt-20 lg:pb-20">
             <div className="min-w-0">
-              <p className="text-[12px] font-semibold tracking-[0.14em] text-[#F6B7AA] uppercase">Free for everyone · Open source</p>
-              <h1 className="font-display mt-4 text-[2.4rem] leading-[1.08] sm:text-[3.4rem]">Everyone who helps, on one page.</h1>
-              <p className="mt-5 max-w-[34rem] text-[1.1rem] leading-relaxed text-white/80">
-                Plan the next ride, share how today went and see who’s helping. Family, friends and care teams can join by private link. Every feature is free.
+              <p className="text-[12px] font-semibold tracking-[0.14em] text-[#F6B7AA] uppercase">Free for everyone · No ads</p>
+              <h1 className="font-display mt-3 text-[min(2.15rem,14vw)] leading-[1.08] sm:text-[3.4rem]">Caring for someone is easier together.</h1>
+              <p className="mt-4 max-w-[34rem] text-base leading-relaxed text-white/90 sm:text-[1.1rem]">
+                Share appointments, medications and daily updates with everyone who helps. Invite them by private link. No subscriptions.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <ButtonLink href={START_HREF} variant="light" className="min-h-13 px-6">
+              <div className="mt-5 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+                <ButtonLink href={START_HREF} variant="light" className="min-h-13 px-6 py-2 whitespace-normal!">
                   Start a care circle <ArrowRight size={18} aria-hidden="true" />
                 </ButtonLink>
                 <a href="#sample-circle" className="inline-flex min-h-13 items-center justify-center rounded-xl border border-white/60 px-5 font-semibold text-white hover:bg-white/10">Try a sample circle</a>
               </div>
-              <p className="mt-6 text-[15px] text-white/75">
+              <p className="mt-4 text-hint text-white/85">
                 With support from the{" "}
                 <a href={ASSEMBLY_CODE.url} className="font-semibold text-white underline underline-offset-4" target="_blank" rel="noreferrer">
                   {ASSEMBLY_CODE.program}
@@ -102,42 +102,36 @@ export default function HomePage() {
                 .
               </p>
             </div>
-            <PhonePreview />
+            <div className="mx-auto min-w-0 w-full max-w-[28rem]">
+              <PhonePreview />
+              <ButtonLink href={START_HREF} variant="light" className="mt-3 w-full py-3 whitespace-normal!">
+                Start my own circle <ArrowRight size={18} aria-hidden="true" />
+              </ButtonLink>
+            </div>
           </div>
         </section>
 
-        {/* Add to the home screen, early, so people know it works like an app */}
-        <section aria-labelledby="install-title" className="bg-[#FCEDEA]">
-          <div className="mx-auto max-w-[1120px] px-4 py-12 sm:px-6 sm:py-14">
-            <div className="max-w-2xl">
-              <h2 id="install-title" className="font-display text-[1.9rem] leading-tight text-primary-900">
-                Put it on your phone like an app.
-              </h2>
-              <p className="mt-2 text-ink-500">Nothing to download from an app store. It also works in any web browser, on a computer too.</p>
-            </div>
-            <HomeInstall />
-          </div>
-        </section>
+        <HomeInstall />
 
         {/* What it does */}
         <section aria-labelledby="features-title" className="bg-white">
-          <div className="mx-auto max-w-[1120px] px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-[1120px] px-4 py-7 sm:px-6 sm:py-20">
             <h2 id="features-title" className="font-display max-w-xl text-[1.9rem] leading-tight text-primary-900">
               The care, in one shared place.
             </h2>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="@container mt-4 grid gap-2 sm:mt-8 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map(({ icon: Icon, title, body }) => (
-                <li key={title} className="rounded-xl border border-border-200 bg-paper-100/50 p-5">
-                  <span className="flex size-11 items-center justify-center rounded-full bg-sky-100 text-primary-700">
+                <li key={title} className="block @min-[18rem]:grid @min-[18rem]:grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-xl bg-paper-100/50 p-3 sm:block sm:border sm:border-border-200 sm:p-5">
+                  <span className="row-span-3 mb-2 flex size-11 items-center justify-center rounded-full bg-sky-100 text-primary-700">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
-                  <h3 className="mt-4 text-[1.05rem] font-semibold text-ink-900">{title}</h3>
-                  <p className="mt-1 text-ink-500">{body}</p>
-                  {Icon === FileText && <StartSample label="Try a sample visit" className="mt-3" />}
+                  <h3 className="sm:mt-4 text-[1.05rem] font-semibold text-ink-900">{title}</h3>
+                  <p className="text-note text-ink-500 sm:mt-1 sm:text-base">{body}</p>
+                  {Icon === FileText && <StartSample label="Try a sample visit" className="mt-3 max-w-full whitespace-normal!" />}
                 </li>
               ))}
             </ul>
-            <p className="mt-6 flex items-center gap-2 text-ink-500">
+            <p className="mt-6 hidden items-center gap-2 text-ink-500 sm:flex">
               <Users className="size-5 shrink-0 text-primary-700" aria-hidden="true" />
               One caregiver runs each circle. Everyone else opens their own private link, no account needed, and can sign in to keep all their circles in one place.
             </p>
@@ -145,8 +139,8 @@ export default function HomePage() {
         </section>
 
         {/* Why: the problem, with numbers a reader can check */}
-        <section aria-labelledby="why-title" className="bg-paper-100">
-          <div className="mx-auto max-w-[1120px] px-4 py-14 sm:px-6 sm:py-20">
+        <section aria-labelledby="why-title" className="hidden bg-paper-100 sm:block">
+          <div className="mx-auto max-w-[1120px] px-4 py-7 sm:px-6 sm:py-20">
             <h2 id="why-title" className="font-display max-w-2xl text-[1.9rem] leading-tight text-primary-900">
               One person shouldn’t have to be the switchboard.
             </h2>
@@ -177,20 +171,20 @@ export default function HomePage() {
 
         {/* How it works */}
         <section id="how" aria-labelledby="how-title" className="scroll-mt-20 bg-white">
-          <div className="mx-auto max-w-[1120px] px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-[1120px] px-4 py-7 sm:px-6 sm:py-20">
             <h2 id="how-title" className="font-display text-[1.9rem] leading-tight text-primary-900">
               How it works
             </h2>
-            <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            <ol className="mt-8 hidden gap-4 sm:grid md:grid-cols-3">
               {STEPS.map(({ title, body }, index) => (
                 <li key={title} className="rounded-xl border border-border-200 bg-paper-100/50 p-5">
                   <span className="font-display text-[2rem] leading-none text-[#E5644E]">{index + 1}</span>
                   <h3 className="mt-3 text-[1.05rem] font-semibold text-ink-900">{title}</h3>
-                  <p className="mt-1 text-ink-500">{body}</p>
+                  <p className="text-note text-ink-500 sm:mt-1 sm:text-base">{body}</p>
                 </li>
               ))}
             </ol>
-            <div className="mt-6">
+            <div className="mt-3 sm:mt-6">
               <HowACircleWorks />
             </div>
           </div>
@@ -198,7 +192,7 @@ export default function HomePage() {
 
         {/* Privacy */}
         <section aria-labelledby="privacy-title" className="bg-sidebar text-white">
-          <div className="mx-auto grid max-w-[1120px] gap-8 px-4 py-14 sm:px-6 sm:py-16 md:grid-cols-[1fr_1.2fr] md:items-center">
+          <div className="mx-auto grid max-w-[1120px] gap-4 px-4 py-7 sm:gap-8 sm:px-6 sm:py-16 md:grid-cols-[1fr_1.2fr] md:items-center">
             <div>
               <Lock className="size-8 text-[#F6B7AA]" aria-hidden="true" />
               <h2 id="privacy-title" className="font-display mt-3 text-[1.9rem] leading-tight">
@@ -221,11 +215,11 @@ export default function HomePage() {
 
         {/* Questions caregivers ask */}
         <section id="questions" aria-labelledby="faq-title" className="scroll-mt-20 bg-white">
-          <div className="mx-auto max-w-[1120px] px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-[1120px] px-4 py-7 sm:px-6 sm:py-20">
             <h2 id="faq-title" className="font-display text-[1.9rem] leading-tight text-primary-900">
               Questions caregivers ask
             </h2>
-            <div className="mt-8 divide-y divide-border-200 border-y border-border-200">
+            <div className="mt-4 sm:mt-8 divide-y divide-border-200 border-y border-border-200">
               {FAQ.map(({ q, a }) => (
                 <details key={q} className="group">
                   <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[1.05rem] font-semibold text-ink-900 [&::-webkit-details-marker]:hidden">
@@ -241,7 +235,7 @@ export default function HomePage() {
 
         {/* First families: an honest ask, like a pilot sign-up */}
         <section aria-labelledby="try-title" className="bg-[#FCEDEA]">
-          <div className="mx-auto grid max-w-[1120px] gap-6 px-4 py-12 sm:px-6 sm:py-14 md:grid-cols-[1.3fr_1fr] md:items-center">
+          <div className="mx-auto grid max-w-[1120px] gap-4 px-4 py-7 sm:gap-6 sm:px-6 sm:py-14 md:grid-cols-[1.3fr_1fr] md:items-center">
             <div>
               <h2 id="try-title" className="font-display text-[1.9rem] leading-tight text-primary-900">
                 We’re trying it with our first families.
@@ -252,7 +246,7 @@ export default function HomePage() {
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row md:flex-col md:items-start">
-              <ButtonLink href="/contact" className="min-h-13 px-6">
+              <ButtonLink href="/contact" className="min-h-13 px-6 py-2 whitespace-normal!">
                 Try it with your family <ArrowRight size={18} aria-hidden="true" />
               </ButtonLink>
               <Link href="/care-teams" className="inline-flex min-h-11 items-center font-semibold text-primary-700 underline underline-offset-4">
@@ -264,11 +258,11 @@ export default function HomePage() {
 
         {/* Closing call to action */}
         <section aria-labelledby="start-title" className="bg-white">
-          <div className="mx-auto max-w-[1120px] px-4 py-14 text-center sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-[1120px] px-4 py-8 text-center sm:px-6 sm:py-20">
             <h2 id="start-title" className="font-display text-[2rem] leading-tight text-primary-900 sm:text-[2.4rem]">
               Start your care circle. It’s free.
             </h2>
-            <ButtonLink href={START_HREF} className="mt-7 min-h-13 px-7">
+            <ButtonLink href={START_HREF} className="mt-5 min-h-13 px-7 py-2 whitespace-normal!">
               Start a care circle <ArrowRight size={18} aria-hidden="true" />
             </ButtonLink>
           </div>
