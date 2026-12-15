@@ -54,7 +54,7 @@ export default async function SaveToAccountPage({ params, searchParams }: { para
         )}
         <p className={`${notifyFirst ? "" : "mt-4 "}mb-4 text-ink-500`}>
           Messages on your phone or computer from {personName}&apos;s circle. They show on the lock screen, so they never name a medicine or say what an appointment is
-          for.
+          for.{notify.kinds.includes("feed") ? " New Family feed alerts keep the contents of posts private." : ""}
         </p>
         <NotificationSettings circleId={id} publicKey={notify.publicKey} kinds={notify.kinds} initial={notify.settings} helper />
       </section>

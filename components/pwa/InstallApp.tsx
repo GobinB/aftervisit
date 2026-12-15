@@ -25,7 +25,7 @@ function ShareSpot({ platform }: { platform: InstallPlatform }) {
   const spotX = ipad ? w - 30 : top ? w - 24 : w / 2;
   const spotY = top ? 24 : h - 22;
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" className="shrink-0">
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" className="hidden shrink-0 sm:block">
       <rect x="2" y="2" width={w - 4} height={h - 4} rx={ipad ? 10 : 16} fill="#fff" stroke="#1E2A3A" strokeWidth="3" />
       {/* the browser's toolbar */}
       <rect x="8" y={top ? 12 : h - 34} width={w - 16} height="24" rx="6" fill="#EEF2F7" />

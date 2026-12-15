@@ -1,3 +1,4 @@
+import type { AddChoice } from "@/components/circles/QuickAdd";
 import { circleTabs } from "@/components/circles/CircleFrame";
 import { CircleShell } from "@/components/circles/Shell";
 import { RecordTimeZone } from "@/components/circles/RecordTimeZone";
@@ -31,6 +32,15 @@ export default async function CircleLayout({ children, params }: { children: Rea
     getCircleRunner(actor, id),
     needsWelcome(actor),
   ]);
+  const choices: AddChoice[] = [];
+  const base = `/circles/${id}`;
+  const subject = { circleId: id };
+  if (can(actor, "updates:post", subject)) choices.push({ icon: "feed", label: "Share an update", href: `${base}/updates?compose=1` });
+  if (can(actor, "calendar:edit", subject)) choices.push({ icon: "event", label: "Add an appointment", href: `${base}/calendar/new` });
+  if (can(actor, "tasks:manage", subject)) choices.push({ icon: "reminder", label: "Add a reminder", href: `${base}/todos?add=1` });
+  if (can(actor, "medications:edit", subject)) choices.push({ icon: "medicine", label: "Add a medication", href: `${base}/medications/new` });
+  if (can(actor, "handoff:create", subject)) choices.push({ icon: "visit", label: "Scan after-visit summary", href: `/new?circle=${id}` });
+  if (can(actor, "members:manage", subject)) choices.push({ icon: "person", label: "Add a person", href: `${base}/members?add=1` });
   return (
     <CircleShell
       signedIn={signedIn}
@@ -38,6 +48,7 @@ export default async function CircleLayout({ children, params }: { children: Rea
       circle={{
         personName: personName ?? "Your care circle",
         tabs: circleTabs(actor, id),
+        choices,
         runner,
         // The first time someone opens their link: who added them and what they can see, until they tap Got it.
         welcome: welcome && actor.kind === "helper" ? { circleId: id, personName, sees: whatTheySee(actor.role, actor.visibility) } : null,

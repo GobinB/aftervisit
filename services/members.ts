@@ -10,13 +10,14 @@ import { linkExpiry, UPDATE_AREAS, type UpdateArea } from "@/lib/link-life";
 import { memberToken } from "@/lib/member-token";
 import { can } from "@/lib/permissions";
 import { caregiverDisplayName } from "@/lib/caregiver-name";
-import { CAREGIVER_ROLE_LABELS, HELPER_ROLE_LABELS, type AddMemberInput, type HelperRole, type PersonView, type Visibility, VisibilitySchema } from "@/lib/schema/circles";
+import { MEMBER_LIMIT, CAREGIVER_ROLE_LABELS, HELPER_ROLE_LABELS, type AddMemberInput, type HelperRole, type PersonView, type Visibility, VisibilitySchema } from "@/lib/schema/circles";
 import { cleanPhone } from "@/lib/phone";
 import { PinSchema } from "@/lib/schema";
 import { hashPin } from "@/lib/tokens";
 import { whoNeedsUpdate, type PendingUpdate } from "@/lib/updates";
 import { clientFor, serviceClient } from "@/store/db";
 
+const full = `This circle has ${MEMBER_LIMIT} people, including you. Remove an unused link before adding someone else.`;
 const denied = "You cannot change people on this circle.";
 const generic = "That could not be saved. Try again.";
 
@@ -178,6 +179,7 @@ export async function addMember(
     link_issued_at: now.toISOString(),
     expires_at: linkExpiry(now, now).toISOString(),
   });
+  if (error?.code === "P0050") return { ok: false as const, error: full };
   if (error) return { ok: false, error: generic };
   await log(actor, input.circleId, "member_added", id);
   return { ok: true, token, memberId: id, name: input.name, email: input.email?.trim() ? input.email.trim() : null };
@@ -305,6 +307,7 @@ export async function newMemberLink(actor: Actor, circleId: string, memberId: st
     .eq("link_version", version - 1)
     .select("name, email, phone, pin_hash")
     .maybeSingle();
+  if (error?.code === "P0050") return { ok: false as const, error: full };
   if (error || !data) return { ok: false as const, error: generic };
   await log(actor, circleId, "member_link", memberId);
   return {

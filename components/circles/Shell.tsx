@@ -2,12 +2,13 @@ import Link from "next/link";
 import { BottomBar, CircleNavProvider, HeaderTitle, SidebarCircleNav, type NavTab } from "@/components/circles/CircleNav";
 import type { SwitcherCircle } from "@/components/circles/CircleSwitcher";
 import { CircleTop, type Runner, type Welcome } from "@/components/circles/CircleTop";
-import { Logo } from "@/components/Logo";
+import { QuickAdd, type AddChoice } from "@/components/circles/QuickAdd";
+import { Logo, LogoMark } from "@/components/Logo";
 import { SignOut } from "@/components/circles/SignOut";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { COPY } from "@/lib/copy";
 
-export type ShellCircle = { personName: string; tabs: NavTab[]; runner?: Runner | null; welcome?: Welcome | null };
+export type ShellCircle = { choices: AddChoice[]; personName: string; tabs: NavTab[]; runner?: Runner | null; welcome?: Welcome | null };
 
 /**
  * Frame for signed-in and helper screens. On wide screens a dark sidebar holds the circle's areas
@@ -36,8 +37,8 @@ export function CircleShell({
   const personName = circle?.personName ?? null;
   return (
     <CircleNavProvider>
-      <div className="flex min-h-dvh bg-paper-100">
-        <aside className="no-print sticky top-0 hidden h-dvh w-[220px] shrink-0 flex-col bg-sidebar text-sidebar-text lg:flex">
+      <div className="flex min-h-dvh bg-[#f7f6f2]">
+        <aside className="no-print sticky top-0 hidden h-dvh w-[220px] shrink-0 flex-col overflow-y-auto bg-sidebar text-sidebar-text lg:flex">
           <Link
             href={homeHref}
             className="block border-b border-white/[0.07] px-[18px] pt-5 pb-4"
@@ -51,10 +52,12 @@ export function CircleShell({
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="no-print sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-border-200 bg-white px-4 sm:px-6">
             <Link href={homeHref} className="-ml-1 rounded-lg p-1 lg:hidden" aria-label={signedIn ? "All Hands Care, your circles" : "All Hands Care home"}>
-              <Logo size={34} />
+              <LogoMark size={30} className="min-[440px]:hidden" />
+              <span className="hidden min-[440px]:block"><Logo size={30} /></span>
             </Link>
             <HeaderTitle fallback={signedIn ? "Your circles" : "Care circle"} tabs={tabs} />
             <nav aria-label="Account" className="flex items-center gap-1 text-[13px]">
+              {circle && <QuickAdd choices={circle.choices} person={circle.personName} />}
               <InstallButton />
               {/* On phones Privacy sits in the note at the foot of the page, so the top bar stays on one line. */}
               <Link href="/privacy" className="rounded-lg px-2 py-2 font-medium text-ink-500 hover:text-ink-900 max-sm:hidden">

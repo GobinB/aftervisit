@@ -12,6 +12,7 @@ Anyone in a circle can turn on notifications on their phone or computer. They ar
 
 | Kind | To | When | Default |
 | --- | --- | --- | --- |
+| Family feed | Other people who can read the new post | Next five-minute run outside quiet hours, for up to a day | On for new subscribers who can read the feed. Existing subscribers can opt in. |
 | Something changed | People who can see that area and have not opened the circle since | Once the caregiver has stopped making changes for 10 minutes; at most one a day per circle | On |
 | Appointment tomorrow | Whoever is going, and the caregiver | From 6 PM the evening before until the first one starts | On |
 | Reminders due today | Its owner | One message from 8 AM | On |
@@ -19,6 +20,8 @@ Anyone in a circle can turn on notifications on their phone or computer. They ar
 | Medicine times | Each person who switches it on | Within 20 minutes after each time of day, active medicines with times only | Off |
 
 Times are where the person lives (the circle's time zone). Quiet hours (9 PM to 7 AM unless changed) are where each device is; what falls in them waits until they end, except medicine times, which the switch says. Nothing is sent from before someone turned notifications on.
+
+**Family feed.** Migration `0028` adds `notify_settings.feed_since`. A blank value means off. The time of the most recent opt-in prevents a backlog when someone turns feed alerts on again. The feed links to Notifications on Settings or Account. The job reads only post IDs, author member IDs, audiences and creation times. It groups new posts under one alert per circle per run and claims each post ID once per recipient. The alert opens the circle’s feed and contains no names, text from posts or photos. Replies do not send alerts. A case manager can only get an alert for a post shared with case managers.
 
 **Wording.** A notification shows on the lock screen. It says the person's name, a time and how many things are due: "Time for Rosa's 8 AM medicines", "Rosa has an appointment tomorrow at 10:30 AM", "You have 2 reminders due today for Rosa". It never names a medicine, a dose, or what a reminder or appointment is for, since those titles are free text and can hold a diagnosis. There is no record of doses, so nothing says a dose was given or missed.
 

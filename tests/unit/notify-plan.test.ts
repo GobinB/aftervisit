@@ -68,7 +68,7 @@ function todo(overrides: Partial<DatedTodo> = {}): DatedTodo {
 }
 
 function circle(overrides: Partial<CircleSnapshot> = {}): CircleSnapshot {
-  return { id: CIRCLE, personName: "Rosa", timeZone: NY, medications: [], events: [], todos: [], updates: [], ...overrides };
+  return { id: CIRCLE, personName: "Rosa", timeZone: NY, medications: [], events: [], todos: [], updates: [], posts: [], ...overrides };
 }
 
 function settings(overrides: Partial<NotifySettings> = {}): NotifySettings {
@@ -101,6 +101,65 @@ function member(id: string, role: HelperRole = "family", visibility: Visibility 
 }
 
 const at = (iso: string) => new Date(iso);
+
+describe("Family feed", () => {
+  const feedSince = "2026-12-01T13:00:00Z";
+  const now = at("2026-12-01T15:00:00Z");
+  const post = { id: "a", authorMemberId: null, audience: "family" as const, createdAt: "2026-12-01T14:00:00Z" };
+  const team = { ...post, id: "b", authorMemberId: "pat", audience: "team" as const };
+  const owner = caregiver({ feedSince });
+  const pat = member("pat", "family", {}, { feedSince });
+  const manager = member("case", "care_manager", {}, { feedSince });
+  const both = circle({ posts: [post, team] });
+
+  test("only other readers hear about a post, with a private message and the right circle link", () => {
+    const due = planCircle(both, [
+      owner, pat, manager,
+      member("lee", "family", {}, { feedSince }),
+      member("hidden", "family", { hidden: ["updates"] }, { feedSince }),
+      member("aide", "home_aide", {}, { feedSince }),
+      member("day", "day_program", {}, { feedSince }),
+    ], now);
+    expect(due.map(({ recipient, slots }) => [recipient, slots])).toEqual([
+      [owner.key, ["b"]], [pat.key, ["a"]], [manager.key, ["b"]], ["member:lee", ["a", "b"]],
+    ]);
+    for (const item of due) {
+      expect(item.kind).toBe("feed");
+      expect(item.message).toEqual({
+        title: "Family feed", body: "Your circle has a new update. Tap to read it.", url: `/circles/${CIRCLE}/updates`, tag: `${CIRCLE}:feed`,
+      });
+    }
+    expect(planCircle(circle({ posts: [post] }), [manager, owner], now)).toEqual([]);
+  });
+
+  test("no alerts before opt-in, after opt-out or while notifications are off", () => {
+    expect(planCircle(both, [
+      member("old-subscriber"),
+      { ...pat, feedSince: null },
+      { ...pat, settings: settings({ feed: false }) },
+      { ...pat, settings: settings({ enabled: false }) },
+      { ...pat, settings: settings({ turnedOnAt: now.toISOString() }) },
+      { ...pat, feedSince: now.toISOString() },
+      { ...pat, devices: [] },
+    ], now)).toEqual([]);
+  });
+
+  test("groups overnight posts, excludes sent, future and stale posts and skips quiet devices", () => {
+    const posts = [
+      { ...post, id: "stale", createdAt: "2026-12-01T11:00:00Z" },
+      { ...post, id: "one", createdAt: "2026-12-02T03:00:00Z" },
+      { ...post, id: "two", createdAt: "2026-12-02T03:30:00Z" },
+      { ...post, id: "future", createdAt: "2026-12-02T13:00:00Z" },
+    ];
+    const reader = { ...pat, feedSince: "2026-11-20T13:00:00Z", devices: [...pat.devices, { id: "west", timeZone: "America/Los_Angeles" }] };
+    expect(planCircle(circle({ posts }), [pat], at("2026-12-02T04:00:00Z"))).toEqual([]);
+    const morning = at("2026-12-02T12:00:00Z");
+    const due = planCircle(circle({ posts }), [reader], morning);
+    expect(due).toHaveLength(1);
+    expect(due[0]).toMatchObject({ slots: ["one", "two"], deviceIds: ["device-pat"] });
+    expect(planCircle(circle({ posts }), [{ ...reader, sentPosts: new Set(due[0].slots) }], morning)).toEqual([]);
+  });
+});
 
 describe("medicine times", () => {
   const meds = (list: Medication[], when: string, who: Recipient[] = [caregiver({ settings: settings({ medicines: true }) })]) =>
@@ -387,8 +446,8 @@ describe("helpers", () => {
 
   test("which kinds can reach whom", () => {
     const owner: Actor = { kind: "caregiver", userId: OWNER, circleIds: [CIRCLE], role: "owner", accessToken: "" };
-    expect(kindsFor(owner, CIRCLE)).toEqual(["appointments", "reminders", "needs_someone", "medicines"]);
-    expect(kindsFor({ kind: "helper", memberId: "m", circleId: CIRCLE, role: "family", visibility: {} }, CIRCLE)).toEqual(["changes", "appointments", "reminders", "needs_someone", "medicines"]);
+    expect(kindsFor(owner, CIRCLE)).toEqual(["feed", "appointments", "reminders", "needs_someone", "medicines"]);
+    expect(kindsFor({ kind: "helper", memberId: "m", circleId: CIRCLE, role: "family", visibility: {} }, CIRCLE)).toEqual(["feed", "changes", "appointments", "reminders", "needs_someone", "medicines"]);
     expect(kindsFor({ kind: "helper", memberId: "m", circleId: CIRCLE, role: "home_aide", visibility: { hidden: ["medications", "calendar"] } }, CIRCLE)).toEqual(["changes", "reminders"]);
     expect(kindsFor({ kind: "helper", memberId: "m", circleId: CIRCLE, role: "family", visibility: {} }, "other-circle")).toEqual([]);
   });

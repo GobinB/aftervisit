@@ -9,7 +9,7 @@ export const metadata: Metadata = pageSeo("/privacy/health-data", {
   description: "Health information All Hands Care holds, including allergies, medicines, visits and reminders: why it is used, who it is shared with, and how to see or delete it.",
 });
 
-const EFFECTIVE = "November 15, 2026";
+const EFFECTIVE = "December 14, 2026";
 
 /**
  * Consumer health data privacy notice, for Washington's My Health My Data Act and the similar laws in
@@ -41,6 +41,7 @@ export default function HealthDataPage() {
             <li>Doctors, pharmacy, emergency contacts and appointments.</li>
             <li>What an after-visit summary says: medicine changes, next steps, warning signs, other instructions, questions for the next visit, follow-up visits and a short summary of the visit.</li>
             <li>Photos or PDFs of after-visit summaries, if you choose to keep them.</li>
+            <li>Family feed posts, mood and symptom entries, photos and replies.</li>
             <li>Reminders and calendar entries about care.</li>
           </ul>
 
@@ -59,6 +60,7 @@ export default function HealthDataPage() {
           <h2>Who it is shared with</h2>
           <ul>
             <li>The people you add, and only the parts you let them see. You choose this for each person.</li>
+            <li>Family feed posts and replies are visible to the caregiver and family with access. Authors may include case managers. This includes people added later. The caregiver can download a text copy.</li>
             <li>
               Companies that run the service for us, and only for that: Vercel (hosting), Supabase (database and private file storage) and
               Google (sign-in, which sees your account, not your circle).

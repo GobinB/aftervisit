@@ -15,7 +15,7 @@ const LATER = (circleId: string) => `ahc-notify-later:${circleId}`;
  * a browser tab, notifications come only from the Home Screen app, so the steps to add it are shown
  * instead. Once on (or put off with Not now), it shrinks to one line with a link to the choices.
  */
-export function TurnOnCard({ circleId, publicKey, personName, settingsHref, helper }: { circleId: string; publicKey: string; personName: string; settingsHref: string; helper: boolean }) {
+export function TurnOnCard({ circleId, publicKey, personName, settingsHref, helper, showFeed }: { circleId: string; publicKey: string; personName: string; settingsHref: string; helper: boolean; showFeed: boolean }) {
   const [status, setStatus] = useDeviceStatus(circleId, publicKey);
   const platform = useInstallPlatform();
   const [later, setLater] = useState(true);
@@ -101,7 +101,10 @@ export function TurnOnCard({ circleId, publicKey, personName, settingsHref, help
           On iPhone and iPad, reminders come only from the app on your Home Screen. Add it, open it from the Home Screen,
           {helper ? " open your link in it once more," : " sign in,"} then tap Turn on reminders.
         </p>
-        {platform ? <InstallSteps platform={platform} signedIn={!helper} /> : null}
+        {platform && <details>
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary-700">How to add to Home Screen</summary>
+          <InstallSteps platform={platform} signedIn={!helper} />
+        </details>}
         <button type="button" onClick={putOff} className="mt-3 min-h-11 text-[14px] font-semibold text-ink-500 hover:text-ink-900">
           Not now
         </button>
@@ -116,8 +119,8 @@ export function TurnOnCard({ circleId, publicKey, personName, settingsHref, help
         Turn on reminders
       </h2>
       <p className="mt-1.5 text-[14px] text-ink-500">
-        A message on this device the evening before {personName}&apos;s appointments, on the morning reminders are due
-        {helper ? ", and when something changes" : ""}. You choose which ones.
+        Get messages about {personName}&apos;s appointments and reminders{helper ? " and changes in the circle" : ""}.
+        {showFeed ? " You can also get alerts for new Family feed posts." : ""} You choose which ones.
       </p>
       {error ? (
         <p role="alert" className="mt-2 rounded-xl bg-attn-bg px-3 py-2 text-[14px] text-attn-ink">

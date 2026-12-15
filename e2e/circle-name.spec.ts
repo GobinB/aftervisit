@@ -129,7 +129,7 @@ test.describe("the person's name and who runs the circle", () => {
       member(teodora, "Joy Banda", "home_aide"),
       member(teodora, "Pat Lee", "day_program", { visibility: { members: "off" } }),
       // "Calendar and reminders only": no care summary, which is where the name is kept.
-      member(teodora, "Sam Ortiz", "family", { visibility: { hidden: ["medications", "summary", "handoff"] } }),
+      member(teodora, "Sam Ortiz", "family", { visibility: { hidden: ["medications", "summary", "handoff", "updates"] } }),
       member(teodora, "Ivy Chen", "care_manager", { user_id: ivy.session.user.id }),
       member(walter, "Ivy Chen", "family", { user_id: ivy.session.user.id }),
     ]);

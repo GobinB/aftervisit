@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, CalendarDays, ClipboardList, Home, ListChecks, MoreHorizontal, Pill, Settings, Siren, Users, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CalendarDays, ClipboardList, Home, ListChecks, MessagesSquare, MoreHorizontal, Pill, Settings, Siren, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -11,6 +11,7 @@ export type NavTab = { key: CircleTab; label: string; href: string };
 /** Short names for the phone bar, where four sit side by side. */
 const SHORT_LABELS: Record<CircleTab, string> = {
   overview: "Today",
+  updates: "Feed",
   calendar: "Calendar",
   todos: "Reminders",
   medications: "Meds",
@@ -22,6 +23,7 @@ const SHORT_LABELS: Record<CircleTab, string> = {
 
 const TAB_ICONS: Record<CircleTab, LucideIcon> = {
   overview: CalendarCheck,
+  updates: MessagesSquare,
   calendar: CalendarDays,
   todos: ListChecks,
   medications: Pill,
@@ -134,7 +136,7 @@ export function BottomBar({ tabs }: { tabs: NavTab[] }) {
                 <MoreHorizontal className="size-[22px]" strokeWidth={restActive ? 2.5 : 2} aria-hidden="true" />
                 More
               </summary>
-              <ul className="absolute right-2 bottom-full mb-2 w-52 overflow-hidden rounded-lg border border-white/10 bg-sidebar py-1 shadow-lg">
+              <ul className="absolute right-2 bottom-full mb-2 max-h-[65dvh] w-52 overflow-y-auto rounded-lg border border-white/10 bg-sidebar py-1 shadow-lg">
                 {rest.map((tab) => {
                   const Icon = TAB_ICONS[tab.key];
                   const on = tab.key === active;

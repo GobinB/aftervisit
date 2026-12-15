@@ -2,8 +2,10 @@
 
 import { ChevronDown, Link2, Share2, Trash2, UserCheck, UserPlus } from "lucide-react";
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addMemberAction, changeRoleAction, memberLinkAction, newLinkAction, revokeMemberAction, setVisibilityAction, undoAccountAction } from "@/app/actions/members";
+import { useQuickAdd } from "./QuickAdd";
 import { CallButton } from "@/components/circles/CallButton";
 import { memberUrl } from "@/components/circles/member-link";
 import { PeopleList } from "@/components/circles/PeopleList";
@@ -31,7 +33,9 @@ export function MembersPanel({
   personName,
   people,
   canManage,
+  startAdding = false,
 }: {
+  startAdding?: boolean;
   circleId: string;
   personName: string;
   people: PersonView[];
@@ -40,7 +44,8 @@ export function MembersPanel({
   const router = useRouter();
   const helpers = people.filter((person) => person.kind === "member");
   const [share, setShare] = useState<{ link: ShareableLink; fresh: boolean } | null>(null);
-  const [adding, setAdding] = useState(helpers.length === 0);
+  const [adding, setAdding] = useState(startAdding || helpers.length === 0);
+  useQuickAdd("person", "member-name", setAdding);
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +81,11 @@ export function MembersPanel({
         </p>
       ) : null}
 
+      {share?.fresh && (
+        <Link href={`/circles/${circleId}/updates?compose=1`} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-sky-100 px-4 font-semibold text-primary-900">
+          Share an update with the circle →
+        </Link>
+      )}
       {adding ? (
         <div className="max-w-xl">
           <AddPerson circleId={circleId} onCancel={helpers.length ? () => setAdding(false) : undefined} onDone={(result, pin) => linkReady(result, pin, true)} />
@@ -224,12 +234,12 @@ function WhatCanSee({ name, role, hidden, setHidden }: { name: string; role: Hel
       </div>
       {custom ? (
         <div className="mt-3 space-y-4 rounded-xl border border-border-200 bg-surface-50 p-3">
-          {READY_AREAS.map((area) => (
+          {READY_AREAS.filter(area => area !== "updates" || role === "family" || role === "care_manager").map((area) => (
             <Switch
               key={area}
               id={`see-${name}-${area}`}
               label={AREA_LABELS[area]}
-              helper={AREA_DETAILS[area]}
+              helper={area === "updates" && role === "care_manager" ? "Read posts shared with case managers and their replies" : AREA_DETAILS[area]}
               checked={!hidden.includes(area)}
               onChange={(on) => setHidden(on ? hidden.filter((item) => item !== area) : [...hidden, area])}
             />
@@ -298,64 +308,60 @@ function AddPerson({ circleId, onDone, onCancel }: { circleId: string; onDone: (
         </label>
         <input id="member-name" name="name" required className={field} value={name} placeholder="e.g. Sam" autoComplete="off" onChange={(e) => setName(e.target.value)} />
       </div>
-      <fieldset>
-        <legend className="text-[16px] font-semibold text-ink-900">Who is {first || "this"}?</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {HELPER_ROLES.map((item) => (
-            <label key={item} className={option}>
-              <input type="radio" name="role" value={item} className="mt-1 size-5 shrink-0 accent-primary-700" checked={role === item} onChange={() => setRole(item)} />
-              <span>
-                <span className="block font-semibold text-ink-900">{HELPER_ROLE_LABELS[item]}</span>
-                <span className="block text-[13px] text-ink-500">{ROLE_DETAILS[item]}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <WhatCanSee name={name || "they"} role={role} hidden={hidden} setHidden={setHidden} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="member-phone" className="text-[15px] font-semibold text-ink-900">
-            Phone <span className="font-normal text-ink-500">(optional)</span>
-          </label>
-          <input
-            id="member-phone"
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="off"
-            maxLength={30}
-            className={`${field} tabular-nums`}
-            value={phone}
-            placeholder="e.g. 555-010-0142"
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <p className="mt-1 text-[13px] text-ink-500">For tap to call on the Emergency page.</p>
-        </div>
-        <div>
-          <label htmlFor="member-email" className="text-[15px] font-semibold text-ink-900">
-            Email <span className="font-normal text-ink-500">(optional)</span>
-          </label>
-          <input id="member-email" name="email" type="email" autoComplete="off" className={field} value={email} placeholder="e.g. sam@example.com" onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="member-pin" className="text-[15px] font-semibold text-ink-900">
-            4-digit PIN <span className="font-normal text-ink-500">(optional)</span>
-          </label>
-          <input
-            id="member-pin"
-            name="pin"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-            className={`${field} tracking-[0.3em]`}
-            value={pin}
-            placeholder="1234"
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-          />
-          <p className="mt-1 text-[13px] text-ink-500">They type it when they open the link. It goes in the message with the link.</p>
-        </div>
+      <div>
+        <label htmlFor="member-role" className="font-semibold">Who is {first || "this"}?</label>
+        <select id="member-role" className={field} value={role} onChange={(e) => setRole(e.target.value as HelperRole)}>
+          {HELPER_ROLES.map((item) => <option key={item} value={item}>{HELPER_ROLE_LABELS[item]}</option>)}
+        </select>
+        <p className="mt-1 text-hint text-ink-500">{ROLE_DETAILS[role]}</p>
       </div>
+      <WhatCanSee name={name || "they"} role={role} hidden={hidden} setHidden={setHidden} />
+      <details className="rounded-xl bg-paper-100 px-3">
+        <summary className="cursor-pointer py-3 text-note font-semibold text-primary-700">Optional phone, email and PIN</summary>
+        <div className="grid gap-4 pb-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="member-phone" className="text-[15px] font-semibold text-ink-900">
+              Phone <span className="font-normal text-ink-500">(optional)</span>
+            </label>
+            <input
+              id="member-phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              maxLength={30}
+              className={`${field} tabular-nums`}
+              value={phone}
+              placeholder="e.g. 555-010-0142"
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            <p className="mt-1 text-[13px] text-ink-500">For tap to call on the Emergency page.</p>
+          </div>
+          <div>
+            <label htmlFor="member-email" className="text-[15px] font-semibold text-ink-900">
+              Email <span className="font-normal text-ink-500">(optional)</span>
+            </label>
+            <input id="member-email" name="email" type="email" autoComplete="off" className={field} value={email} placeholder="e.g. sam@example.com" onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="member-pin" className="text-[15px] font-semibold text-ink-900">
+              4-digit PIN <span className="font-normal text-ink-500">(optional)</span>
+            </label>
+            <input
+              id="member-pin"
+              name="pin"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              className={`${field} tracking-[0.3em]`}
+              value={pin}
+              placeholder="1234"
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            />
+            <p className="mt-1 text-[13px] text-ink-500">They type it when they open the link. It goes in the message with the link.</p>
+          </div>
+        </div>
+      </details>
       {problem ? (
         <p role="alert" className="rounded-xl bg-attn-bg px-3 py-2 text-attn-ink">
           {problem}

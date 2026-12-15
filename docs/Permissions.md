@@ -4,6 +4,10 @@
 
 Roles: owner, family, case manager, home aide, day program. Each circle has exactly one caregiver who runs it, its owner; the database allows one caregiver row per circle. Everyone else opens their own link, and may save that link to their Google account (below).
 
+The family feed uses the `updates` area. The caregiver and family can post and reply. Case managers can read only posts explicitly shared with them. Photos and replies inherit the audience, including for people added later. Anyone with posting access can remove their own entries. The caregiver can remove any entry and download all posts and replies as text. Migration 0027 hides the new area on existing links with a nonempty hidden list. The calendar and reminders preset also hides it.
+
+The server checks the actor and audience before returning a feed photo. Each resized photo is encrypted on the device with a new key. The server wraps that key for one circle and post, separately from the caregiver’s visit documents. No photo bytes or keys travel in the feed list, links, or journal export.
+
 Calendar: everyone with the area can read it. The owner and family add and edit events and can say "I'll go" on one that needs someone; case managers, home aides and day programs only read. Only the owner deletes events.
 
 To-dos: the owner adds, edits, assigns and deletes. Family and case managers see every to-do; home aides and day programs see only the ones given to them. Family can take a to-do nobody has ("I'll do it"). Each helper can mark only their own to-dos done. Helpers act through the server, which checks `can()` before every write and limits the update to their own row.

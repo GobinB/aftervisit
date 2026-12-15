@@ -1,16 +1,17 @@
 import "server-only";
 import { cache } from "react";
 import type { Actor } from "@/lib/auth";
-import { canHoldKeys, encodeKey, newCircleKey, openCircleKey as openStored, sealCircleKey } from "@/lib/key-custody";
+import type { JournalPhoto } from "@/lib/schema/journal";
+import { decodeKey, canHoldKeys, encodeKey, newCircleKey, openCircleKey as openStored, sealCircleKey } from "@/lib/key-custody";
 import { can } from "@/lib/permissions";
 import { HELD_CIRCLE_KEY, type CircleKeyState } from "@/lib/schema/circles";
 import { clientFor } from "@/store/db";
 
 /**
  * A circle's key for files (docs/decisions/0015-file-encryption.md). All Hands Care keeps it,
- * wrapped, and hands it to the circle's caregiver after sign-in. Every function here first checks
+ * wrapped, and hands it to the circle's caregiver after sign-in. Every visit-document function here first checks
  * that the actor is that caregiver; each read and write then goes through the caregiver's own
- * session, so row security checks the same thing again. People with a link never reach a key.
+ * session, so row security checks the same thing again. People with a link never reach a visit-document key. Feed photos use separate keys below.
  *
  * Keys are returned to the caller and never logged.
  */
@@ -88,4 +89,25 @@ async function createFirst(actor: Caregiver, circleId: string, stored: Stored): 
   if (saved.data) return { ok: true, key: encodeKey(raw), keyVersion: stored.keyVersion };
   const again = await readStored(actor, circleId);
   return again ? release(again, circleId) : { ok: false, error: unavailable };
+}
+
+// Use a different key for each photo. A helper never gets the caregiver's visit-document key.
+const keyScope = (circleId: string, id: string) => `journal:${circleId}:${id}`;
+
+export async function journalPhoto(actor: Actor, circleId: string, id: string): Promise<JournalPhoto | null> {
+  if (!can(actor, "updates:read", { circleId })) return null;
+  let query = clientFor(actor).from("journal_posts").select("photo, photo_key").eq("circle_id", circleId).eq("id", id);
+  if (!can(actor, "updates:read:family", { circleId })) query = query.eq("audience", "team");
+  const { data } = await query.maybeSingle();
+  if (!data?.photo || !data.photo_key) return null;
+  try {
+    return { data: data.photo, key: encodeKey(openStored(data.photo_key, keyScope(circleId, id), 1)) };
+  } catch {
+    return null;
+  }
+}
+
+export function wrapPhotoKey(actor: Actor, circleId: string, id: string, key: string) {
+  if (!can(actor, "updates:post", { circleId })) throw new Error("Cannot attach a photo");
+  return sealCircleKey(decodeKey(key), keyScope(circleId, id), 1);
 }

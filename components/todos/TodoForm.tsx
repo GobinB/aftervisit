@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { deleteTodoAction, saveTodoAction } from "@/app/actions/todos";
+import { useQuickAdd } from "@/components/circles/QuickAdd";
 import { Chips } from "@/components/ui/Chips";
 import type { Todo } from "@/lib/schema/todos";
 import { COMMON_REMINDERS } from "@/lib/suggestions";
@@ -24,6 +25,8 @@ export function TodoForm({ circleId, people, todo, autoFocus }: { circleId: stri
   const [dueDate, setDueDate] = useState(todo?.dueDate ?? "");
   const [assignee, setAssignee] = useState(todo?.assignee ? (todo.assignee.kind === "caregiver" ? "caregiver" : todo.assignee.memberId) : "none");
   const [expanded, setExpanded] = useState(Boolean(todo));
+
+  useQuickAdd("reminder", `${id}-title`, setExpanded);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();

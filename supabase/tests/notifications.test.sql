@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(29);
+select plan(32);
 
 create function pg_temp.seed_user(p_id uuid, p_email text, p_token text)
 returns void language plpgsql as $$
@@ -74,7 +74,7 @@ insert into public.notify_settings (circle_id, member_id) values
 select is(
   (select row(changes, appointments, reminders, needs_someone, medicines, quiet_start, quiet_end)::text from public.notify_settings where member_id = 'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b011'),
   '(t,t,t,t,f,21:00,07:00)',
-  'everything starts on but medicine times, with quiet hours from 9 PM to 7 AM'
+  'original alert defaults and quiet hours from 9 PM to 7 AM'
 );
 select throws_ok(
   $$insert into public.notify_settings (circle_id, member_id) values ('b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010', 'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b011')$$,
@@ -101,6 +101,22 @@ insert into public.notify_sent (circle_id, recipient, kind, slot) values ('b0b0b
 insert into public.notify_sent (circle_id, recipient, kind, slot) values ('b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010', 'member:b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b011', 'medicines', '2026-12-01T08:00')
   on conflict do nothing;
 select is((select count(*)::int from public.notify_sent where circle_id = 'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010'), 1, 'a second run cannot claim the same send');
+
+select ok((select feed_since is null from public.notify_settings where member_id = 'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b011'),
+  'no feed alerts without opt-in');
+insert into public.notify_sent (circle_id, recipient, kind, slot)
+  select 'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010', 'member:' || member_id, 'feed', 'post-a'
+  from public.notify_settings where circle_id = 'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010' and member_id is not null
+  on conflict do nothing;
+insert into public.notify_sent (circle_id, recipient, kind, slot) values
+  ('b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010', 'member:b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b011', 'feed', 'post-a')
+  on conflict do nothing;
+select is((select count(*)::int from public.notify_sent where kind = 'feed' and circle_id = 'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010'),
+  2, 'one claim per post per recipient across runs');
+select throws_ok($$insert into public.notify_sent (circle_id, recipient, kind, slot) values
+  ('b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b010', 'member:b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b011', 'unknown', 'post-a')$$,
+  '23514', null, 'unknown notification kinds remain invalid');
+
 
 -- Caregiver A, signed in.
 select pg_temp.act_as('b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b0a1');

@@ -112,7 +112,7 @@ async function audit(page: Page, label: string) {
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }
 
-const EVERYTHING = "the calendar, reminders, medications, the care summary and visit notes";
+const EVERYTHING = "the calendar, reminders, medications, the care summary, visit notes and the family feed";
 const CALENDAR_ONLY = "the calendar and reminders";
 
 type Seeded = { lena: Person; ivy: Person; teodora: string; joy: string; sam: string; ana: string; pat: string };
@@ -131,7 +131,7 @@ test.describe("a circle that is easy to understand", () => {
     }
     const teodora = await circle(lena, "Teodora Ruiz");
     await rest(`/rest/v1/circle_caregivers?circle_id=eq.${teodora}`, { method: "PATCH", body: JSON.stringify({ phone: "555-010-0100" }) }, lena.session.access_token);
-    const calendarOnly = { visibility: { hidden: ["medications", "summary", "handoff"] } };
+    const calendarOnly = { visibility: { hidden: ["medications", "summary", "handoff", "updates"] } };
     const [joy, sam, ana, pat] = await Promise.all([
       member(teodora, "Joy Banda", "family"),
       member(teodora, "Sam Ortiz", "family", calendarOnly),
@@ -226,6 +226,14 @@ test.describe("a circle that is easy to understand", () => {
     await signIn(caregiver.context, lena);
     await caregiver.page.goto(`/circles/${teodora}/members`);
 
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await caregiver.page.getByRole("button", { name: "Add to circle" }).click();
+      await caregiver.page.getByRole("dialog").getByRole("link", { name: "Add a person" }).click();
+      await expect(caregiver.page.getByLabel("Their name")).toBeVisible();
+      await expect(caregiver.page.getByLabel("4-digit PIN", { exact: false })).toBeHidden();
+      await caregiver.page.getByRole("button", { name: "Cancel", exact: true }).click();
+    }
+
     // A home aide on "Everything" still sees only their own reminders, and the picker says so.
     await caregiver.page.getByRole("button", { name: /Ana Silva/ }).click();
     await caregiver.page.getByText("More: what Ana sees, role, when the link ends").click();
@@ -257,6 +265,127 @@ test.describe("a circle that is easy to understand", () => {
     }).toPass({ timeout: 20_000 });
     await Promise.all([caregiver.context.close(), phone.context.close()]);
   });
+
+  test("family feed keeps the audience across Today, photos, replies and downloads", async ({ browser }) => {
+    const { lena, teodora, joy, ana } = seeded;
+    const managerToken = await member(teodora, "Robin", "care_manager");
+    const base = `/circles/${teodora}/updates`;
+    const owner = await fresh(browser);
+    const family = await fresh(browser);
+    const manager = await fresh(browser);
+    const aide = await fresh(browser);
+    await signIn(owner.context, lena);
+    const page = owner.page;
+    await page.goto(base);
+    await expect(page.getByText("No updates yet")).toBeVisible();
+    await page.getByRole("button", { name: "Add to circle" }).click();
+    await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(6);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    const note = page.getByLabel("How did today go?");
+    const post = page.getByRole("button", { name: "Post", exact: true });
+    await expect(post).toBeDisabled();
+    await note.fill("Family picnic on Saturday");
+    await page.getByRole("button", { name: /Write an update/ }).click();
+    await expect(note).toBeHidden();
+    await page.getByRole("button", { name: "Add to circle" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "Share an update" }).click();
+    await expect(note).toBeFocused();
+    await expect(note).toHaveValue("Family picnic on Saturday");
+    // An enabled button must be tappable without the fixed phone navigation intercepting it.
+    await expect.poll(() => post.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+    await page.getByRole("button", { name: "Mood" }).click();
+    await page.getByRole("button", { name: "Good", exact: true }).click();
+    await page.getByRole("button", { name: "Symptoms" }).click();
+    await page.getByRole("button", { name: "Fatigue" }).click();
+    await page.getByLabel("Choose photo").setInputFiles("public/icons/icon-192.png");
+    await expect(page.getByAltText("Photo to share")).toBeVisible();
+    await post.click();
+    const picnic = page.getByRole("article").filter({ hasText: "Family picnic" });
+    await expect(picnic).toContainText("Fatigue");
+    await expect(picnic).toContainText("Good");
+    await expect(note).toHaveValue("");
+    await note.fill("Rosa will take the afternoon shift");
+    const audience = page.getByRole("combobox", { name: /Share with/ });
+    await audience.selectOption("team");
+    const viewport = page.viewportSize()!;
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 640 });
+      const selection = page.locator("label").filter({ has: audience }).getByText("Caregiver, family and case managers", { exact: true }).filter({ visible: true });
+      await expect(selection).toBeVisible();
+      expect(await selection.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+      const box = await selection.boundingBox();
+      const submit = await post.boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      expect(box!.x + box!.width <= submit!.x || box!.y + box!.height <= submit!.y).toBe(true);
+    }
+    await page.setViewportSize(viewport);
+    await post.click();
+    await expect(page.getByRole("article")).toHaveCount(2);
+    await audit(page, "Family feed");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    await family.page.goto(`/i/${joy}`);
+    await family.page.waitForURL(`**/circles/${teodora}`);
+    const latest = family.page.getByRole("link", { name: /Family feed.*afternoon shift/ });
+    await expect(latest).toContainText("New");
+    await latest.click();
+    const thread = family.page.getByRole("article").filter({ hasText: "Family picnic" });
+    await expect(thread.getByRole("button", { name: "Delete post" })).toHaveCount(0);
+    await thread.getByRole("button", { name: "View photo" }).click();
+    await expect(thread.getByAltText("Shared with this update")).toBeVisible();
+    await thread.getByRole("button", { name: "Reply" }).click();
+    await thread.getByLabel("Your reply").fill("I can bring lunch");
+    await thread.getByRole("button", { name: "Send reply" }).click();
+    await expect(thread).toContainText("I can bring lunch");
+    expect((await family.page.request.get(`${base}/export`)).status()).toBe(404);
+
+    await manager.page.goto(`/i/${managerToken}`);
+    await manager.page.waitForURL(`**/circles/${teodora}`);
+    await manager.page.goto(base);
+    await expect(manager.page.getByRole("article")).toHaveCount(1);
+    await expect(manager.page.getByRole("article")).toContainText("afternoon shift");
+    await expect(manager.page.getByText("Family picnic on Saturday")).toHaveCount(0);
+    await expect(manager.page.getByRole("textbox")).toHaveCount(0);
+    await aide.page.goto(`/i/${ana}`);
+    await aide.page.waitForURL(`**/circles/${teodora}`);
+    await expect(aide.page.getByText("Family feed")).toHaveCount(0);
+    await expect(aide.page.getByRole("button", { name: "Add to circle" })).toHaveCount(0);
+    await aide.page.goto(base);
+    await expect(aide.page.getByText("Family picnic on Saturday")).toHaveCount(0);
+
+    const download = await page.request.get(`${base}/export`);
+    expect(download.headers()["cache-control"]).toContain("no-store");
+    expect(await download.text()).toContain("I can bring lunch");
+    page.once("dialog", dialog => dialog.accept());
+    await picnic.getByRole("button", { name: "Delete post" }).click();
+    await expect(picnic).toHaveCount(0);
+
+    // A new family post remains private even after an earlier post included case managers.
+    await family.page.getByRole("button", { name: "Share an update" }).click();
+    await family.page.getByLabel("How did today go?").fill("The flowers are blooming");
+    await family.page.getByRole("button", { name: "Post", exact: true }).click();
+    await expect(family.page.getByRole("article").filter({ hasText: "The flowers are blooming" })).toBeVisible();
+    await manager.page.reload();
+    await expect(manager.page.getByRole("article")).toHaveCount(1);
+
+    // Equal timestamps on the page boundary must not skip or duplicate entries.
+    const time = "2025-05-09T12:00:00Z";
+    const entries = Array.from({ length: 13 }, (_, index) => ({
+      id: randomUUID(), circle_id: teodora, body: `Older entry ${index}`, audience: "family", created_at: time,
+    }));
+    await rest("/rest/v1/journal_posts", { method: "POST", body: JSON.stringify(entries) });
+    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await expect(page.getByRole("article")).toHaveCount(12);
+    const first = await page.getByRole("article").allTextContents();
+    await page.getByRole("link", { name: "Older updates" }).click();
+    await expect(page.getByRole("article")).toHaveCount(3);
+    const older = await page.getByRole("article").allTextContents();
+    expect(new Set([...first, ...older]).size).toBe(15);
+    await Promise.all([owner, family, manager, aide].map(view => view.context.close()));
+  });
 });
 
 // Needs no database.
@@ -269,4 +398,24 @@ test("the home page and the guide show how a circle works", async ({ page }) => 
     await expect(model).toContainText("Runs the circle");
     await expect(model.getByText("Own link", { exact: true })).toHaveCount(3);
   }
+});
+
+test("a visitor can try the circle, offer a ride and reply without an account or any saves", async ({ page }) => {
+  const writes: string[] = [];
+  page.on("request", req => {
+    if (req.method() !== "GET" && new URL(req.url()).pathname.startsWith("/api/")) writes.push(req.url());
+  });
+  await page.goto("/");
+  const demo = page.locator("#sample-circle");
+  await demo.getByRole("button", { name: "I’ll go" }).click();
+  await expect(demo).toContainText("You’re going");
+  await demo.getByRole("button", { name: "Feed" }).click();
+  await expect(demo).toContainText("taking Margaret");
+  await demo.getByRole("button", { name: /Reply “I’ll/ }).click();
+  await expect(demo).toContainText("Undo reply");
+  await demo.getByRole("button", { name: "People" }).click();
+  await expect(demo).toContainText("Case manager");
+  await demo.getByRole("button", { name: "Reset" }).click();
+  await expect(demo.getByRole("button", { name: "I’ll go" })).toBeVisible();
+  expect(writes).toEqual([]);
 });

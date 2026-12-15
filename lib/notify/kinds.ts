@@ -6,12 +6,13 @@ import { can } from "@/lib/permissions";
  * Notifications (docs/decisions/0017-notifications.md). Shared by the screens and the server, so
  * nothing here reads the database or the environment.
  */
-export const NOTIFY_KINDS = ["changes", "appointments", "reminders", "needs_someone", "medicines"] as const;
+export const NOTIFY_KINDS = ["feed", "changes", "appointments", "reminders", "needs_someone", "medicines"] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 
 export type NotifySettings = {
   /** The one switch for everything. Off: nothing is sent to any of their devices for this circle. */
   enabled: boolean;
+  feed: boolean;
   changes: boolean;
   appointments: boolean;
   reminders: boolean;
@@ -26,6 +27,7 @@ export type NotifySettings = {
 
 export const DEFAULT_SETTINGS: Omit<NotifySettings, "turnedOnAt"> = {
   enabled: true,
+  feed: true,
   changes: true,
   appointments: true,
   reminders: true,
@@ -35,7 +37,8 @@ export const DEFAULT_SETTINGS: Omit<NotifySettings, "turnedOnAt"> = {
   quietEnd: "07:00",
 };
 
-export const SETTING_OF: Record<NotifyKind, keyof Pick<NotifySettings, "changes" | "appointments" | "reminders" | "needsSomeone" | "medicines">> = {
+export const SETTING_OF: Record<NotifyKind, keyof Pick<NotifySettings, "feed" | "changes" | "appointments" | "reminders" | "needsSomeone" | "medicines">> = {
+  feed: "feed",
   changes: "changes",
   appointments: "appointments",
   reminders: "reminders",
@@ -45,6 +48,7 @@ export const SETTING_OF: Record<NotifyKind, keyof Pick<NotifySettings, "changes"
 
 /** The switch for each kind, in plain words. */
 export const KIND_WORDS: Record<NotifyKind, { label: string; help: (caregiver: boolean) => string }> = {
+  feed: { label: "Family feed", help: () => "When someone else shares a new post you can see. The alert keeps the contents private." },
   changes: { label: "When something changes", help: () => "Once a day at most, when medicines, the calendar, reminders or notes change and you have not looked yet." },
   appointments: {
     label: "Appointments tomorrow",
@@ -65,6 +69,7 @@ export function kindsFor(actor: Actor, circleId: string): NotifyKind[] {
   const subject = { circleId };
   const own = actor.kind === "helper" ? { circleId, assigneeId: actor.memberId } : subject;
   const kinds: NotifyKind[] = [];
+  if (can(actor, "updates:read", subject)) kinds.push("feed");
   if (
     actor.kind === "helper" &&
     (can(actor, "medications:read", subject) ||
@@ -122,6 +127,7 @@ export const EndpointInputSchema = z.object({ circleId: z.string().uuid(), endpo
 export const SettingsInputSchema = z
   .object({
     circleId: z.string().uuid(),
+    feed: z.boolean().optional(), // Older installed clients leave the new choice alone.
     changes: z.boolean(),
     appointments: z.boolean(),
     reminders: z.boolean(),

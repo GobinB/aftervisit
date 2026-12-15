@@ -1,12 +1,14 @@
-import { ArrowRight, Eye, UserPlus } from "lucide-react";
+import { ArrowRight, Eye, ChevronDown } from "lucide-react";
 import { todayIn } from "@/lib/time-zone";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { journalPage } from "@/services/journal";
+import { LatestUpdate } from "@/components/journal/LatestUpdate";
 import { GettingStarted } from "@/components/circles/GettingStarted";
 import { SaveToAccountCard } from "@/components/circles/SaveToAccount";
 import { Agenda } from "@/components/calendar/Agenda";
-import { ActivityFeed, AddDetails, Alerts, AtAGlance, Card, MedsGlance, PeopleCard, SectionLabel, StatCards, TodayActions, TodayHeader, TodosGlance } from "@/components/circles/Today";
+import { ActivityFeed, AddDetails, Alerts, AtAGlance, Card, MedsGlance, PeopleCard, SectionLabel, TodayHeader, TodosGlance } from "@/components/circles/Today";
 import { LastVisitCard } from "@/components/visits/VisitNotes";
 import { getActor } from "@/lib/auth";
 import { can } from "@/lib/permissions";
@@ -14,7 +16,7 @@ import { isMine, sortTodos } from "@/lib/schema/todos";
 import { calendarItems } from "@/lib/calendar-rows";
 import { addDays } from "@/lib/schema/events";
 import { hasNotes } from "@/lib/schema/visits";
-import { buildAlerts, buildFeed, buildTodayActions, buildTodayCards, missingDetails } from "@/lib/today";
+import { buildAlerts, buildFeed, missingDetails } from "@/lib/today";
 import { todoRows, viewerOf } from "@/lib/todo-rows";
 import { listActivity } from "@/services/activity";
 import { getCircle } from "@/services/circles";
@@ -31,7 +33,7 @@ import { listVisits } from "@/services/visits";
 export const metadata: Metadata = { title: "Today", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-/** The home of every circle. The caregiver sees numbers, activity and what needs them; a helper sees what their role allows. */
+/** The home of every circle. The caregiver sees what needs attention first; a helper sees what their role allows. */
 export default async function CircleToday({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const actor = await getActor(id);
@@ -39,7 +41,7 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
   // Today where the person lives (the server runs in UTC). getCircle is cached, so the read below is free.
   const today = todayIn((await getCircle(actor, id))?.time_zone);
   // Everything Today shows is read at once rather than one after another.
-  const [content, listed, medications, todos, events, activity, visits, runner, welcome, notify] = await Promise.all([
+  const [content, listed, medications, todos, events, activity, visits, runner, welcome, notify, journal] = await Promise.all([
     getCircle(actor, id),
     listPeople(actor, id),
     listMedications(actor, id),
@@ -51,6 +53,7 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
     getCircleRunner(actor, id),
     needsWelcome(actor),
     getNotifyState(actor, id),
+    journalPage(actor, id, undefined, 1),
   ]);
   if (!content && actor.kind === "caregiver") notFound();
   const personName = content?.person_name ?? "Your care circle";
@@ -66,30 +69,37 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
     actor.kind === "caregiver"
       ? openTodos
       : [...openTodos.filter((todo) => isMine(todo, viewer)), ...openTodos.filter((todo) => !todo.assignee)];
-  const soonFrom = addDays(today, -1);
+  const soonFrom = today;
   const soonTo = addDays(today, 14);
   const soon = events ? calendarItems(actor, id, events, [], people, soonFrom, soonTo) : [];
-  const needsSomeone = soon.filter((item) => item.needsSomeone).length;
-  const comingUp = events ? (
+  const current = soon.filter(item => item.date === today || item.needsSomeone);
+  const due = nextTodos.filter(todo => (todo.dueDate && todo.dueDate <= today) || !todo.assignee);
+  const upcoming = current.length ? current : soon;
+  const focusTodos = due.length ? due : nextTodos;
+  const helpers = people?.some(person => person.kind === "member" && !person.revokedAt && person.expiresAt && Date.parse(person.expiresAt) > Date.now());
+  const setup = canManage && people && journal && !journal.error && (!helpers || !journal.posts.length);
+  const alerts = canManage && people ? buildAlerts(id, people, Date.now(), openTodos).filter(a => a.key !== "volunteer" || due.length > 3) : [];
+  const hasSummary = content && (content.allergies.length || content.emergency_contacts.length || content.doctors.length || content.pharmacy);
+  const comingUp = upcoming.length ? (
     <section aria-labelledby="soon-title">
       <SectionLabel>
-        <span id="soon-title">Coming up</span>
+        <span id="soon-title">{current.length ? "Appointments" : "Coming up"}</span>
       </SectionLabel>
       <Card>
-        <Agenda items={soon} circleId={id} canEdit={false} limit={5} empty="Nothing in the next two weeks." />
-        <Link href={`/circles/${id}/calendar`} className="flex items-center gap-1 border-t border-border-200 px-4 py-2.5 text-[13px] font-semibold text-primary-700 hover:text-primary-900">
+        <Agenda items={upcoming} circleId={id} canEdit={false} limit={3} fromToday={false} empty="Nothing in the next two weeks." />
+        <Link href={`/circles/${id}/calendar`} className="flex items-center gap-1 border-t border-border-200 px-4 py-2.5 text-note font-semibold text-primary-700 hover:text-primary-900">
           Calendar <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </Card>
     </section>
   ) : null;
-  const todoSection = todos ? (
+  const todoSection = focusTodos.length ? (
     <section aria-labelledby="todos-title">
       <SectionLabel>
         <span id="todos-title">{actor.kind === "caregiver" ? "Reminders" : "Your reminders"}</span>
       </SectionLabel>
       <TodosGlance
-        todos={todoRows(actor, id, nextTodos.slice(0, 5), people)}
+        todos={todoRows(actor, id, focusTodos.slice(0, 3), people)}
         circleId={id}
         href={`/circles/${id}/todos`}
         empty={actor.kind === "caregiver" ? "Nothing to do right now." : "Nothing is on your list."}
@@ -114,10 +124,11 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
         publicKey={notify.publicKey}
         personName={personName}
         settingsHref={actor.kind === "caregiver" ? `/circles/${id}/settings#notifications` : `/circles/${id}/account?show=notifications`}
+        showFeed={notify.kinds.includes("feed")}
         helper={actor.kind === "helper"}
       />
     ) : null;
-  const meds = medications ? (
+  const meds = medications?.length ? (
     <section aria-labelledby="meds-title">
       <SectionLabel>
         <span id="meds-title">Medications</span>
@@ -125,26 +136,6 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
       <MedsGlance medications={medications} href={medsHref} />
     </section>
   ) : null;
-
-  const header = (
-    <TodayHeader
-      help={
-        canManage
-          ? "Everything for today in one place. Tap a card to see more or add something; the menu takes you to each part."
-          : "What is happening for " + personName + " today. Tap a card to see more."
-      }
-      actions={
-        canManage ? (
-          <Link
-            href={peopleHref}
-            className="inline-flex h-10 items-center gap-2 rounded-md border border-border-200 bg-white px-3.5 text-[14px] font-semibold text-primary-700 hover:bg-sky-100"
-          >
-            <UserPlus className="size-4" aria-hidden="true" /> Add a person
-          </Link>
-        ) : null
-      }
-    />
-  );
 
   // A person in the circle: one short line on what they can open, once the first-open welcome above has gone.
   const asker = runner && !runner.you && runner.name ? firstName(runner.name) : null;
@@ -159,104 +150,71 @@ export default async function CircleToday({ params }: { params: Promise<{ id: st
       </p>
     ) : null;
 
+  const feed = journal && (!setup || journal.posts.length > 0) ? (
+    <LatestUpdate circleId={id} post={journal.posts[0]} error={journal.error} canPost={can(actor, "updates:post", { circleId: id })} />
+  ) : null;
+  const priorities = (
+    <>
+      {current.length ? comingUp : null}
+      {due.length ? todoSection : null}
+    </>
+  );
+  const history = canManage && people ? buildFeed(activity, people, 6, todos ?? [], events ?? []) : [];
   return (
     <>
-      {header}
-      {seeLine}
-      {canManage && people ? (
-        <>
-          <TodayActions actions={buildTodayActions(id)} />
-          <div className="mt-3">
-            <StatCards stats={buildTodayCards(id, content, medications, todos)} />
-          </div>
-          {fromVisit ? <div className="mt-5">{fromVisit}</div> : null}
-          <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0 space-y-5">
-              {comingUp}
-              {todoSection}
-              <section aria-labelledby="activity-title">
-                <SectionLabel>
-                  <span id="activity-title">Recent activity</span>
-                </SectionLabel>
-                <ActivityFeed items={buildFeed(activity, people, 8, todos ?? [], events ?? [])} emptyHref={peopleHref} />
-              </section>
-              <section aria-labelledby="people-title">
-                <SectionLabel>
-                  <span id="people-title">People</span>
-                </SectionLabel>
-                <PeopleCard people={people.slice(0, 6)} showSeen href={peopleHref} linkLabel="Add or manage people" />
-              </section>
-            </div>
-            {/* On phones, what needs the caregiver comes before the activity list. */}
-            <div className="order-first space-y-5 lg:order-none">
-              <GettingStarted circleId={id} people={people} />
-              {notifyCard}
-              {missingDetails(id, content).length ? (
-                <section aria-labelledby="details-title">
-                  <SectionLabel>
-                    <span id="details-title">Add their details</span>
-                  </SectionLabel>
-                  <AddDetails items={missingDetails(id, content)} />
-                </section>
-              ) : null}
-              <section aria-labelledby="alerts-title">
-                <SectionLabel>
-                  <span id="alerts-title">Needs you</span>
-                </SectionLabel>
-                <Alerts
-                  alerts={[
-                    ...(needsSomeone
-                      ? [{ key: "events", label: "Events that need someone to go", count: needsSomeone, tone: "amber" as const, href: `/circles/${id}/calendar` }]
-                      : []),
-                    ...buildAlerts(id, people, Date.now(), todos ?? []),
-                  ]}
-                />
-              </section>
-              {meds}
-              {content ? (
-                <section aria-labelledby="glance-title">
-                  <SectionLabel>
-                    <span id="glance-title">At a glance</span>
-                  </SectionLabel>
-                  <AtAGlance content={content} href={summaryHref} />
-                </section>
-              ) : null}
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="min-w-0 space-y-5">
-            {notifyCard}
-            {fromVisit}
-            {comingUp}
-            {todoSection}
-            {meds}
-            {content ? (
-              <section aria-labelledby="glance-title">
-                <SectionLabel>
-                  <span id="glance-title">At a glance</span>
-                </SectionLabel>
-                <AtAGlance content={content} href={summaryHref} />
-              </section>
-            ) : (
-              <p className="text-ink-500">The care summary is not shared with you.</p>
-            )}
-          </div>
-          <div className="space-y-5">
-            {people ? (
-              <section aria-labelledby="people-title">
-                <SectionLabel>
-                  <span id="people-title">People</span>
-                </SectionLabel>
-                <PeopleCard people={people.slice(0, 6)} showSeen={false} href={peopleHref} linkLabel="See everyone" />
-              </section>
-            ) : null}
-            {/* Opened with their link: they may save it to their Google account. Signed in already: nothing to offer. */}
-            {actor.kind === "helper" && !actor.userId ? <SaveToAccountCard circleId={id} /> : null}
-          </div>
+      <TodayHeader help="See what’s coming up, offer to help and catch up with the circle. Open an item to see the details." />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(19rem,1fr)] lg:gap-8">
+        <div className="min-w-0 space-y-6">
+          {priorities}
+          {setup && <GettingStarted circleId={id} invited={Boolean(helpers)} posted={Boolean(journal?.posts.length)} />}
+          {events && todos && !current.length && !due.length && !setup && !alerts.length && (
+            <p className="rounded-2xl bg-[#e2eee7] px-4 py-3 font-medium text-[#225343]">
+              No appointments or reminders due today.
+            </p>
+          )}
+          {feed && <div className="lg:hidden">{feed}</div>}
+          {!current.length && comingUp}
+          {!due.length && todoSection}
+          {fromVisit}
+          {alerts.length > 0 && <section><SectionLabel>Needs you</SectionLabel><Alerts alerts={alerts} /></section>}
         </div>
-      )}
+        <div className="min-w-0 space-y-5">
+          {feed && <div className="hidden lg:block">{feed}</div>}
+          {meds}
+          {canManage && people && helpers && (
+            <section>
+              <SectionLabel>People</SectionLabel>
+              <PeopleCard people={people.slice(0, 4)} showSeen href={peopleHref} linkLabel="Add or manage people" />
+            </section>
+          )}
+          {actor.kind === "helper" && people && people.length > 0 && (
+            <PeopleCard people={people.slice(0, 4)} showSeen={false} href={peopleHref} linkLabel="See everyone" />
+          )}
+          {notifyCard}
+          {seeLine}
+          {content && summaryHref && (hasSummary || canManage) ? (
+            <details className="group rounded-2xl bg-white px-4 shadow-sm">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold text-primary-900">
+                {hasSummary ? "Care summary" : "Add care details"} <ChevronDown size={18} className="group-open:rotate-180" />
+              </summary>
+              <div className="space-y-3 pb-4">
+                {hasSummary && <AtAGlance content={content} href={summaryHref} />}
+                {canManage && <AddDetails items={missingDetails(id, content)} />}
+                {!hasSummary && <Link href={summaryHref} className="block py-2 font-semibold text-primary-700">Full care summary</Link>}
+              </div>
+            </details>
+          ) : null}
+          {history.length > 1 && (
+            <details className="group rounded-2xl bg-white px-4 shadow-sm">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold text-primary-900">
+                Recent activity <ChevronDown size={18} className="group-open:rotate-180" />
+              </summary>
+              <div className="pb-4"><ActivityFeed items={history} emptyHref={peopleHref} /></div>
+            </details>
+          )}
+          {actor.kind === "helper" && !actor.userId ? <SaveToAccountCard circleId={id} /> : null}
+        </div>
+      </div>
     </>
   );
 }
